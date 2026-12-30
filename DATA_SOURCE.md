@@ -23,9 +23,9 @@ report cohort and the SAI-100 evaluation set are described in the manuscript (§
 
 | prefix | contents | size |
 |---|---|---|
-| `derived/` | the reproduce cache: `segment_master/` (per-segment × per-channel band powers, hive-partitioned by `eeg_id`), `segment_deviation/` (per-segment age/stage-matched z field), `description_recording.parquet` + `description_stage.parquet`, `single_model_segfeats.parquet`, `grid_norm.json` (GAMLSS norm grids), gate tables | 67.1 GiB (164,735 objects, verified 2026-09-11) |
+| `derived/` | the reproduce cache: `segment_master/` (per-segment × per-channel band powers, hive-partitioned by `eeg_id`), `segment_deviation/` (per-segment age/stage-matched z field), `description_recording.parquet` + `description_stage.parquet`, `single_model_segfeats.parquet`, `grid_norm.json` (GAMLSS norm grids), gate tables | 67.1 GiB (164,130 objects, verified 2026-12-30) |
 | `derived/figure_cache/` | Three distillations that let the figure loop reproduce every result without the 71 GB of partitioned tables: `wholehead_z.parquet` (whole-head deviation z per segment), `segfeats_all.parquet` (per-segment model features, all recordings), `focal_channel_feats.parquet` (per-recording segment × channel focality). Verified bit-identical to a full install | 458 MiB |
-| `panels/` | MoE expert-panel event clips (carried through the fleet; no reported quantity uses them) | 1,761 objects |
+| `panels/` | MoE expert-panel event clips (carried through the fleet; no reported quantity uses them) | 391 MiB (1,761 objects) |
 | `manifest_build/` | manifest-construction lineage: `report_manifest_v1–v5` + backfill (scripts 121–130 build v6 from these) and the raw report-findings CSVs. Regenerable; kept for provenance, out of git | 147 MiB (13 objects) |
 
 Locally these mirror `data/derived/` (git-ignored; pull with `aws s3 sync`, see `REPRODUCE.md`).
