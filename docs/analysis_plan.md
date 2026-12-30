@@ -17,8 +17,8 @@ definitions), `docs/run_manifest_schema.md` (frozen EEG list), `docs/claims_tabl
 ## 1. Background and rationale
 
 Clinical EEG reports grade "slowing" (excess low-frequency power or paucity of faster activity or both) with
-poor reliability. Expert agreement for slowing is the *worst* of the major EEG findings (Fleiss
-κ ≈ 0.37 focal, 0.45 generalized; within-rater 0.56–0.64; band-word κ 0.09–0.38). Slowing is also
+poor reliability. Expert agreement for slowing is the *worst* of the major EEG findings (band-word
+κ 0.09–0.38). Slowing is also
 strongly age- and vigilance-dependent: physiologic drowsiness and sleep produce exactly the spectral
 changes that define pathologic slowing awake. No widely used tool separates "abnormal for this
 person's age and current brain state" from "normal sleep."
@@ -158,15 +158,14 @@ From report text (read from the PHI-safe scratchpad extract, never committed):
   FORBIDDEN as an output.
 
 ### 3.6 Expert-panel (multi-rater) EEGs — for inter-rater reliability and the human ceiling
-Two datasets provide EEGs each scored by **multiple** electroencephalographers. **Both are pulled into
-the bucket and run through the identical pipeline (§4) as part of the one clean-room re-run** — their
+The MoE dataset provides EEGs each scored by **multiple** electroencephalographers. **It is pulled into
+the bucket and run through the identical pipeline (§4) as part of the one clean-room re-run** — its
 `segment_master` rows are computed exactly like every other recording, so our system's output on a given
 EEG is directly comparable to that EEG's expert panel. They are tagged with a `panel` flag and a
 `panel_set` value in `recording_meta`.
 
 | Set | Composition | Scoring | Use |
 |---|---|---|---|
-| **OccasionNoise** | 100 EEGs (EDF, 20 ch, 200 Hz, ~50 min; age/sex in EDF header) | 18 experts, recording-level focal/generalized × epileptiform/non-epileptiform; **Part I / Part II re-read by 15 raters** (within-rater test-retest); signed-report category | External test set + within- and between-rater IRR; overlay each expert as an operating point on our ROC |
 | **MoE** | ~1,962 events (rounds r1–r3, disjoint) | 18–21 experts, **band-resolved** focal/gen slowing (δ/θ/α/β); rater coverage 7–1000 events | Between-rater IRR incl. band; band-agreement analogue to ours |
 
 Handling rules:
@@ -447,33 +446,27 @@ experts are scored on one footing.
 band (δ/θ/α/β), side/topography — report **Fleiss' κ** (all raters) and **median pairwise Cohen κ**
 [95% CI, bootstrap over rater pairs], with **prevalence and Gwet's AC1** alongside (κ is unstable at the
 extreme prevalences here — e.g. focal-alpha ≈ 0.5% — so AC1 is the robustness check). Prior estimates to
-reproduce: focal-slowing Fleiss κ ≈ 0.37, generalized ≈ 0.45; band far worse (focal-θ κ ≈ 0.09, focal-δ
-≈ 0.35); band agreement *conditional on both raters calling slowing* ≈ 0.54 focal / 0.27 generalized.
+reproduce: band agreement is poor (focal-θ κ ≈ 0.09, focal-δ ≈ 0.35); band agreement *conditional on both raters calling slowing* ≈ 0.54 focal / 0.27 generalized.
 Restrict to raters with ≥200 votes and pairs with ≥100 co-rated events.
 
-**(b) Within-rater agreement (test–retest).** On the OccasionNoise Part I / Part II re-reads (15 raters),
-report within-rater κ per axis (prior ≈ 0.56 focal / 0.64 generalized). This bounds how reproducible a
-single expert is — the true ceiling on any single-reader reference label.
-
-**(c) Expert-vs-consensus.** Balanced accuracy of each expert against the panel consensus (prior ≈ 0.80
+**(b) Expert-vs-consensus.** Balanced accuracy of each expert against the panel consensus (prior ≈ 0.80
 focal / 0.81 generalized); this is the number our detector must **meet or beat** (P7).
 
-**(d) System vs the panel, same footing.** Run our unchanged gate+describe on the panel EEGs; plot our
+**(c) System vs the panel, same footing.** Run our unchanged gate+describe on the panel EEGs; plot our
 ROC and **overlay each expert as an operating point** (sensitivity/specificity vs consensus). Report our
 balanced accuracy against consensus next to the expert distribution. `bwestove` excluded from any
 system-validation comparison (kept only in the pure between-rater ceiling).
 
-**(e) Graded conspicuity.** Correlate our unsupervised `z`/amount `S` with the **consensus proportion**
+**(d) Graded conspicuity.** Correlate our unsupervised `z`/amount `S` with the **consensus proportion**
 (fraction of experts who saw slowing) — a human graded target — as an honest, pre-registered test of a
 severity-like axis (which single-report severity adjectives failed to provide).
 
-**(f) Blinded head-to-head.** Independent neurophysiologists score our generated description vs the report
+**(e) Blinded head-to-head.** Independent neurophysiologists score our generated description vs the report
 sentence, blinded to source; rater ids anonymized R01…Rnn. System performance is always reported
 *relative to* this ceiling, never against an implicit gold standard.
 
 ### 8.4 External validation
-Phase-A external check (prior AUROC ≈ 0.903, with the two failed pre-registered predictions reported
-honestly). V4a spindle-verified sleep-slowing analysis (AUROC ≈ 0.83–0.86) supports P6, on the
+V4a spindle-verified sleep-slowing analysis (AUROC ≈ 0.83–0.86) supports P6, on the
 **unsupervised path** only.
 
 ### 8.5 Sensitivity analyses
@@ -591,7 +584,7 @@ localization macro-F1 — each with its claims-table status (ALLOWED/PROVISIONAL
 **Table 4 — Pre-registered predictions:** P1–P7, threshold, result, confirmed/falsified.
 **Table 5 — Inter-rater reliability & human ceiling** (on the §3.6 panel EEGs, same pipeline): per axis
 (presence, focal/gen, band, side/topography) — prevalence, Fleiss κ, median pairwise Cohen κ [CI], Gwet
-AC1, within-rater κ (OccasionNoise re-read), expert-vs-consensus balanced accuracy, and **our system's**
+AC1, expert-vs-consensus balanced accuracy, and **our system's**
 balanced accuracy against consensus on the same EEGs.
 **Table 6 — Benchmark vs prior qEEG slowing metrics (van Putten lineage), S7:** per target (abnormal / generalized / focal) — AUROC [95% CI] for each metric in three arms (as-published, age/sex/stage-normed, ours+Morgoth), plus pdBSI side accuracy; the **adopted** column flags any metric that met the ΔAUROC>0.02 adoption rule (P8b).
 

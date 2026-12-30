@@ -26,10 +26,8 @@ rho = 0.077 (p = 3.3e-6, n = 3,626) — significant, clinically negligible.
 Bonferroni (0.05/168 = 3.0e-4; best p = 6.8e-4) and has the **wrong sign**. Raw ~= z (0.159 vs 0.179), so it
 is not a normalization artifact.
 
-**Explanation, now measured (V2).** The adjective is attached to a judgement of **low reliability**: an
-independent panel of 18 electroencephalographers agrees on slowing at Fleiss κ 0.373 (focal) / 0.450
-(generalized), and a reader re-reading the *same* EEG reproduces their own call at κ 0.563 / 0.642. Band
-agreement is worse (κ 0.09-0.38). A measurement cannot correlate strongly with a rating that noisy.
+**Explanation, now measured (V2).** The adjective is attached to a judgement of **low reliability**: experts
+agree on the band of slowing at only κ 0.09-0.38. A measurement cannot correlate strongly with a rating that noisy.
 
 *(Retracted: an earlier version of this document hypothesised that clinicians grade diffuse slowing by
 posterior dominant rhythm frequency. MBW: wrong. PDR grading and slowing grading are separate tasks, reported
@@ -42,38 +40,21 @@ separately. PDR is out of scope and must not be used to infer slowing.)*
 
 ## V2. The human ceiling — **DATA LOCATED AND MEASURED** (2026-07-09)
 
-Two Box datasets supply it. Full exploration, numbers, and plan: **`docs/human_ceiling_plan.md`**.
+A Box dataset supplies it. Full exploration, numbers, and plan: **`docs/human_ceiling_plan.md`**.
 
-- **OccasionNoise** — 100 EEGs (EDF, 20ch, 200 Hz, ~50 min; age/sex in the EDF patient field), **18 experts**,
-  recording-level votes for focal/generalized x epileptiform/non-epileptiform, **plus a Part I / Part II
-  re-read by 15 raters** (within-rater test-retest), plus a signed-report category per EEG.
 - **MoE** — 1,000 + 962 events, 18 experts, **band-resolved** focal/gen slowing. Rounds are *disjoint event
   batches* (zero shared event ids), so no within-rater estimate here. Rater coverage 7-1,000 events.
 
-**The ceiling, measured.** Slowing is the least reliable thing experts judge:
-
-| axis | Fleiss κ (between) | expert-vs-consensus balanced acc | within-rater κ (re-read) |
-|---|---|---|---|
-| Focal **epileptiform** | 0.585 | — | 0.716 |
-| **Focal slowing** | **0.373** | **0.801** (se .703, sp .899) | **0.563** |
-| Generalized **epileptiform** | 0.739 | — | 0.832 |
-| **Generalized slowing** | **0.450** | **0.809** (se .735, sp .884) | **0.642** |
-
-Band agreement is worse still (MoE pairwise Cohen κ): focal-delta 0.352, **focal-theta 0.087**,
-gen-delta 0.323, gen-theta 0.317. And on EEGs whose **signed report** said focal non-epileptiform, only
-**50.8%** of experts marked focal slowing (generalized: 64.4%).
+**The ceiling, measured.** Experts barely agree on the band of slowing (MoE pairwise Cohen κ): focal-delta
+0.352, **focal-theta 0.087**, gen-delta 0.323, gen-theta 0.317.
 
 **Consequences.**
-1. Our detection AUROC (0.848 W / 0.875 N1) must be restated as agreement **against a ceiling of ~0.80
-   balanced accuracy**, measured on the same data. Phase A of the ceiling plan does exactly this: run our
-   unchanged pipeline on the 100 EDFs as a true **external test set**, and overlay each expert as an operating
-   point on our ROC.
-2. The V1 **severity null is partly a ceiling effect** — experts agree on band at κ ≈ 0.09-0.35 and do not
-   reproduce their own slowing call (κ 0.56-0.64). This must be argued with these numbers, not asserted.
-3. **New graded target:** the *consensus proportion* (fraction of 18 experts who saw slowing) is a human,
+1. The V1 **severity null is partly a ceiling effect** — experts agree on band at κ ≈ 0.09-0.35. This must be
+   argued with these numbers, not asserted.
+2. **New graded target:** the *consensus proportion* (fraction of 18 experts who saw slowing) is a human,
    quantitative measure of **conspicuity**. Testing our z against it may honestly recover a severity-like axis.
    Pre-register the prediction first (see the standing risk in V4).
-4. `bwestove` is one of the MoE raters. Disclose, and exclude that rater from validating this system.
+3. `bwestove` is one of the MoE raters. Disclose, and exclude that rater from validating this system.
 
 ---
 

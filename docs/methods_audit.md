@@ -181,8 +181,7 @@ filtering.
   tasks, reported separately** in a clinical EEG report. PDR is out of scope for this paper. A regex extraction
   of PDR Hz from report text was in any case invalid (non-monotonic; it captured slowing and photic-driving
   frequencies). The remaining explanation for the null is the one now measured: **the adjective is attached to a
-  judgement of low reliability** (expert Fleiss κ 0.373/0.450; within-rater κ 0.563/0.642 — see
-  `results/occasion_human_ceiling.md`).
+  judgement of low reliability**.
 
 **What may be claimed today:** we detect pathological slowing (AUROC 0.85–0.88) and we show a monotone
 dose-response across report strata (z: −0.11 → +0.43 → +1.49). **What may not be claimed:** that we reproduce

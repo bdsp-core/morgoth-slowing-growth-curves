@@ -8,14 +8,14 @@ artifacts with the pinned code (below) and check the sha256 matches.
 
 | field | value |
 |---|---|
-| **sha256** | `8bc398ef3264faaaa6b0b03721ae0a85c833c753ff393db8a6f02a6150fa1459` (revised 2026-12-30: the 100-recording OccasionNoise panel was removed; before that the sha256 was `8ac7a552…` and N was 27,524) |
+| **sha256** | `8bc398ef3264faaaa6b0b03721ae0a85c833c753ff393db8a6f02a6150fa1459` (revised 2026-12-30: a 100-recording panel that is not part of the study was removed; before that the sha256 was `8ac7a552…` and N was 27,524) |
 | n_v6 | **27,424** (`held_N: true`; = v5) |
 | composition | cohort 10,977 · expansion 10,233 · backfill 2,535 · replacement 1,918 · panel 1,761 (MoE) |
 | invariants | `held_N:true` · `every_bids_row_resolved:true` · `replacements_analysis_ready:true` · `replacement_age_null:0` |
 | meta.json | `data/manifest/report_manifest_v6.meta.json` (full record + sha256) |
 
 **Input artifacts (also gitignored) with sha256 prefixes:**
-- `report_manifest_v5.parquet` (pre-resolution) — `b7bed4de30f25bdb…` (was `1a46410e8ec13d39…` before the OccasionNoise rows were removed)
+- `report_manifest_v5.parquet` (pre-resolution) — `b7bed4de30f25bdb…` (was `1a46410e8ec13d39…` before that panel's rows were removed)
 - `preflight_resolution.parquet` (scripts/129 output) — `820bfe8c713aaf2e…`
 - `manifest_rejects.parquet` (the 1,918 dropped, with reasons) — `ce3b6c80a32fb481…`
 

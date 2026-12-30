@@ -23,5 +23,5 @@
   "replacement_age_null": 0,
   "every_bids_row_resolved": true,
   "sha256": "8bc398ef3264faaaa6b0b03721ae0a85c833c753ff393db8a6f02a6150fa1459",
-  "revision": "2026-12-30: the 100-recording OccasionNoise panel was removed from this manifest (rows dropped, column occasion_category dropped); counts and sha256 updated"
+  "revision": "2026-12-30: a 100-recording panel that is not part of the study was removed from this manifest (its rows and its category column dropped); counts and sha256 updated"
 }

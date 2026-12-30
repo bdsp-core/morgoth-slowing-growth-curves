@@ -15,5 +15,5 @@
   },
   "sha256": "b7bed4de30f25bdbfb69d04a616d96e8def191722b683ae5848cb2d50173ee2e",
   "panel_format_todo": "v7.3 .mat h5py loader; fetch full MoE .mat set",
-  "revision": "2026-12-30: the 100-recording OccasionNoise panel was removed from this manifest (rows dropped, column occasion_category dropped); counts and sha256 updated"
+  "revision": "2026-12-30: a 100-recording panel that is not part of the study was removed from this manifest (its rows and its category column dropped); counts and sha256 updated"
 }

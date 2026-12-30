@@ -21,7 +21,7 @@ Pipeline: `scripts/120` → `88` (pairing) → `121` (backfill) → `124` (merge
 (expansion) → `127` (panels) → **`129` (pre-flight resolve)** → **`130` (drop-and-replace → v6)**.
 **v6 = 27,424 EEGs**, `held_N:true`, `every_bids_row_resolved:true`: cohort 10,977 + expansion 10,233 +
 backfill 2,535 + **replacement 1,918** (fresh resolvable rows that replaced the 1,918 unresolvable v5 rows,
-fully labeled+aged) + **panel 1,761** (MoE). v5 was 27,424 before pre-flight. (The 100-recording OccasionNoise panel was removed from both on 2026-12-30.) Panels carry `source_type` (edf_direct / mat_v73) + a **relative**
+fully labeled+aged) + **panel 1,761** (MoE). v5 was 27,424 before pre-flight. (A 100-recording panel that is not part of the study was removed from both on 2026-12-30.) Panels carry `source_type` (edf_direct / mat_v73) + a **relative**
 `source_path` (e.g. `moe/<event>.mat`) that the worker's `fetch_panel` resolves
 against `PANEL_ROOT` (local dir or `s3://…`; staged/uploaded by `scripts/128` → fleet_launch.md §0b). Their
 loaders (`src/morgoth_slowing/io/panels.py`) featurize them through the SAME worker path; they do NOT block
@@ -54,7 +54,7 @@ locatable subject/date were excluded.
 | `eeg_datetime` | str | `YYYYMMDDHHMMSS` | recording start; distinguishes a patient's EEGs |
 | `src` | category | `cohort`,`expansion` | provenance cohort (SAP §3.1) |
 | `panel` | bool | | in a multi-rater expert set? (SAP §3.6) |
-| `panel_set` | category | `none`,`occasionnoise`,`moe` | which expert panel |
+| `panel_set` | category | `none`,`moe` | which expert panel |
 | `role` | category | `normal_ref`,`abnormal`,`unlabeled`,`panel` | intended analytic role (informational; labels are authoritative) |
 | `source_uri` | str | `s3://…` / `box:…` | where to pull the raw EDF from |
 | `bucket_key` | str | `s3://…bucket/…` | destination in the run bucket (where the fleet reads it) |

@@ -68,7 +68,7 @@ SCORE-AI, and no paired test supports "outperforms SCORE-AI on focal".
 *Action.* Emit recording-level bootstrap CIs for **all three** models on both axes, and add a **paired**
 bootstrap of the AUROC *difference* (same resamples for both models) with its CI and p-value, for
 LENS-vs-SCORE-AI and LENS-vs-Morgoth on each axis. Producer: `scripts/sandor100_external_validation.py`
-(SAI-100) and the ON-100 equivalent. Any comparative claim that the paired CI does not support gets softened.
+(SAI-100). Any comparative claim that the paired CI does not support gets softened.
 
 **Check.** New numbers land in `results/sandor/sandor100_external.md`; certify check C traces them.
 
@@ -81,11 +81,11 @@ chronological age is then fed directly into both logistic heads, so the classifi
 age-label association and use age as a diagnostic shortcut rather than reading the deviation field.
 
 *Action — run the ablations he asks for, as one new script (`scripts/112_age_ablation.py`):*
-1. **age-only** baseline (age as the sole feature) on both axes, internal and both external sets;
+1. **age-only** baseline (age as the sole feature) on both axes, internal and external;
 2. **deviation-only** (age dropped from the heads);
 3. **deviation + age** (current model);
 4. **age-stratified** AUROC and calibration (decade bands);
-5. **external performance after age matching / reweighting** on ON-100 and SAI-100.
+5. **external performance after age matching / reweighting** on SAI-100.
 
 Report all five even-handedly. If deviation-only is close to deviation+age, the claim that performance comes
 from the deviation field stands and is now demonstrated. If age-only is strong, we say so plainly and scope

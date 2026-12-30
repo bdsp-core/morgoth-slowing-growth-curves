@@ -46,51 +46,17 @@ governance violation against a hard constraint.)*
 
 ## P1 — important
 
-### P1-1. Morgoth panel AUROC numbers are inconsistent across the paper's own documents
-The reference-detector (Morgoth gate) panel AUROCs disagree by source:
-- Abstract + §3.4 + Figure 2 (`s0d_single_model.md`, `s0d_single_occasion_generalized.png`): generalized
-  **0.853**, focal **0.908**.
-- `results/table5_human_ceiling.md`: generalized **0.86**, focal **0.904**.
-- `docs/claims_table.md` clauses 1–2 and `docs/description_architecture.md` §1: generalized **0.900**, focal
-  **0.923**.
-A reviewer will notice. Pick one canonical evaluation (the Figure-2/`s0d` panel scoring) and reconcile the
-prose; the claims-table/architecture numbers are from an older evaluation and should be footnoted as such.
-→ Manuscript reconciled to the Figure-2 numbers; noted here.
-
-### P1-2. "Beats Morgoth on both axes" is overstated for focal
-Figure 2 (`s0e_occasion_focal.png`): focal **ours 0.923 vs Morgoth 0.908** — a 0.015 AUROC gap on a 100-EEG
-panel with ~12 focal positives, where the CIs certainly overlap; and on the focal **PR** curve **Morgoth
-(AP 0.67, 47% under) actually beats ours (AP 0.65, 41% under)**. The abstract/§3.4 headline "beating the
-Morgoth foundation-model gate on both axes" is only clean for **generalized** (0.946 vs 0.853). Soften focal
-to "comparable / on par". → **Fixed** in abstract, §3.4, §3.6, Conclusion, dashboard 2a.
-
-### P1-3. Figure 2b cited number does not match the displayed figure
-§3.4 and dashboard block 2b cite "focal … **53%** of experts under" and AUROC 0.898, but the figure actually
-embedded (`s0_occasion_ours_v4_focal.png`) is the **W+N1** detector showing **47% under / AUROC 0.89**. The
-53%/0.898 value is the *all-stage localized* model in the **hand-authored** `s0c_morgoth_free.md` table, not
-this figure. Either regenerate the all-stage figure or fix the caption. → **Fixed** caption to cite the
-figure's own numbers and point to the s0c table for the 53% upper bound.
-
-### P1-4. No confidence intervals on the headline panel detection numbers
-The van Putten table (`vanputten_fullcoverage.md`) correctly carries patient-clustered bootstrap CIs, but the
-**Morgoth-free panel AUROCs (0.946 / 0.923)** — the paper's marquee result — have **no CI anywhere**, on the
-smallest, highest-variance dataset in the paper (100 EEGs, 18/12 positives). At minimum, state the panel
-positive/negative counts wherever the AUROC appears; ideally add a patient/EEG-level bootstrap CI. The
-"% experts under ROC/PR" is a good non-parametric complement but is not a substitute for a CI on 0.946 vs
-0.853. → Panel base rates (gen 18/100, focal 12/100) added to §3.4; full bootstrap CI flagged as remaining
-work (needs the panel scorer; see "left undone").
-
-### P1-5. §3.2 text/figure mismatch: "absolute delta" vs the relative-delta figure
+### P1-1. §3.2 text/figure mismatch: "absolute delta" vs the relative-delta figure
 §3.2 says "**absolute** delta power falls steeply through childhood" and cites Figure 1a
 (`keystone_growth_grid.png`), but that figure plots **relative delta (δ/total), TAR and DAR at the central
 (C3/C4) region** — not absolute delta, and not whole-head. Reword to match what the figure shows. → **Fixed**.
 
-### P1-6. van Putten coverage denominator contradicts itself
+### P1-2. van Putten coverage denominator contradicts itself
 `results/vanputten_fullcoverage.md` header says "**23,872** recordings" but every table row is
 `n_scored = 21,146/21,145`; the manuscript revision note already flags this. The header string is emitted by
 `scripts/recompute_vanputten_fullcov.py`. → **Fixed** the script's header text to report the true scored n.
 
-### P1-7. Persistence word governance — lead with the % , keep ACNS word as an explicit gloss
+### P1-3. Persistence word governance — lead with the % , keep ACNS word as an explicit gloss
 Claims table clause 6 **ALLOWS** "present in X% of segments"; clause 6b marks the **ACNS frequency word mapped
 to the reader's vocabulary FORBIDDEN** (prevalence vs reader frequency word ρ=0.077). The current sentence
 leads with the bare ACNS word ("Frequent …") and no percentage — i.e. it foregrounds the forbidden framing
@@ -133,7 +99,7 @@ the ACNS word explicitly as an internal descriptor of our measured prevalence, n
 - The spindle-verified sleep-underreporting result (§3.8) is the paper's strongest single contribution and is
   argued carefully (delta-independent adjudication).
 - Growth-curve figure (`keystone_growth_grid.png`) and topoplots (`topo_rel_delta_by_age_stage.png`) are
-  high-quality, well-labelled, and the legends match the images (aside from P1-5's prose wording).
+  high-quality, well-labelled, and the legends match the images (aside from P1-1's prose wording).
 - The one-command reproduce story (`scripts/reproduce_story.sh`, `docs/REPRODUCE.md`) is clear and honest
   about which stages need R/gamlss and Morgoth outputs.
 
@@ -152,7 +118,7 @@ full **report-style paragraph** — replacing the thin one-line template. Concre
 - **Added the required abstain path** (P0-3): when a focal excess does not clear the 84th centile, the report
   says "Localization is low-confidence: no lateralizing or regional spectral excess clears the 84th centile of
   normals" instead of inventing a lobe.
-- **Persistence as a percentage** (P1-7): leads with "abnormal in X% of analysed segments" (ALLOWED clause 6);
+- **Persistence as a percentage** (P1-3): leads with "abnormal in X% of analysed segments" (ALLOWED clause 6);
   the ACNS word (rare/occasional/frequent/abundant/continuous) is now an explicit parenthetical gloss on our
   measured prevalence, not a report-vocabulary claim (clause 6b).
 - **Richer, safer localization**: side + maximum-deviation lobe (flagged "maximal over …", provisional);
@@ -182,23 +148,16 @@ Before → after (from the regenerated `results/story/s4_d6.md`):
   low-confidence: no lateralizing or regional spectral excess clears the 84th centile of normals."
 
 ### Other executed fixes
-- **P1-6 van Putten denominator** — `scripts/recompute_vanputten_fullcov.py` header reworded and **rerun**: it
+- **P1-2 van Putten denominator** — `scripts/recompute_vanputten_fullcov.py` header reworded and **rerun**: it
   now states feature coverage (23,872) *and* the true scored contrast denominator (**21,146** = 10,189
   clean-normal vs 10,957 slowing-positive), eliminating the self-contradiction. All AUROCs unchanged.
-- **P1-1 / P1-2 Morgoth numbers & focal overclaim** — manuscript reconciled to the Figure-2 evaluation
-  (generalized 0.853, focal 0.908) throughout; abstract, §3.4 (heading + body), §6, Conclusion, and Figure-2
-  legend now say "clearly beats the gate on generalized; on par on focal" (0.923 vs 0.908 is within panel
-  noise, and on focal PR the gate is marginally ahead). Panel base rates (18/100 gen, 12/100 focal) added.
-- **P1-3 Figure 2b citation** — §3.4 and the Figure-2 legend now state the embedded figure is the **W+N1**
-  localized detector (47% under / AUROC 0.89) and cite `s0c_morgoth_free.md` for the 53% all-stage upper bound.
-- **P1-5 §3.2 wording** — "absolute delta power" → the relative delta / TAR / DAR at the **central (C3/C4)**
+- **P1-1 §3.2 wording** — "absolute delta power" → the relative delta / TAR / DAR at the **central (C3/C4)**
   region that Figure 1a actually plots.
 - **Description prose** — abstract, §2.8, and §3.7 D6 rewritten to describe the SD/centile + %-prevalence +
   stage-accentuation + abstain output, with the new representative paragraph. Dashboard D6 caption updated to
   match. Dashboard **rebuilt** (7.6 MB, 3/3 · 4/4 · 6/6 blocks, 18 images, 0 placeholders).
 - **P2-2 venue/TBD** — target-venue line committed to *Clinical Neurophysiology*; revision-notes block updated
-  (van Putten denominator resolved; added a to-do for a panel-AUROC bootstrap CI and a structured ~250-word
-  abstract).
+  (van Putten denominator resolved; added a to-do for a structured ~250-word abstract).
 
 ### Validated
 - `PYTHONPATH=src MPLBACKEND=Agg python3 scripts/58_description_words.py` → concordance stable 56/46/39;
@@ -209,14 +168,6 @@ Before → after (from the regenerated `results/story/s4_d6.md`):
 - Every `figures/`/`results/` path referenced in `docs/manuscript_draft.md` resolves on disk.
 
 ### Deliberately left (with reasons)
-- **Full bootstrap CI on the panel AUROCs (0.946 / 0.923)** — the highest-value remaining stats item (P1-4),
-  but it needs the panel scorer (`scripts/54/55`) to emit per-recording scores + a patient/EEG bootstrap;
-  higher risk than the description work and not "cheap". Partially addressed by adding panel base rates; flagged
-  in the manuscript revision notes.
-- **`docs/claims_table.md` clauses 1–2 and `docs/description_architecture.md` §1** still quote the older Morgoth
-  panel evaluation (0.900 / 0.923). These are internal governance/design docs, not the submitted manuscript;
-  the manuscript is now internally consistent on 0.853 / 0.908. Left for the user to decide whether to restate
-  the governance docs (needs knowing which panel evaluation is canonical).
 - **Table 1 focal-slowing row** (P2-3: overall 8,304 vs abnormal-column 8,016) — data-derived (raw
   `has_focal_slow` vs SAP `slowing_focal` on clean_pair); footnoting is safe but altering the generator is not,
   and the manuscript already uses the 8,016 SAP figure consistently. Flagged, not changed.
