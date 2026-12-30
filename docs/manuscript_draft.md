@@ -33,11 +33,11 @@ Jin Jing <jjing@bidmc.harvard.edu>; Chenxi Sun <cxsun@stanford.edu>; Wolfgang Ga
 
 ## Abstract
 
-**Objective.** Norms for EEG background slowing rest on small, mostly awake samples. We built LENS (Lifespan EEG Normative Scoring): lifespan- and sleep-stage-resolved EEG growth charts and the deviation-from-normal field they yield.
+**Objective.** EEG slowing norms rest on small, mostly awake samples. We built LENS (Lifespan EEG Normative Scoring): lifespan- and sleep-stage-resolved EEG growth charts and the deviation-from-normal field they yield.
 
-**Methods.** From 25,536 clinical EEGs (21,757 patients; infancy to \>90 y) we estimated age × sleep-stage percentile curves (generalized additive models for location, scale and shape) for spectral power and its ratios, scoring each 15-s segment as a deviation z from its matched normal. Logistic detectors trained on report labels identify, localize and describe slowing. We validated them on an external 100-EEG multi-expert set, SAI-100 (14 experts; 11 per recording).
+**Methods.** From 25,536 clinical EEGs (21,757 patients; infancy to \>90 y) we estimated age × sleep-stage percentile curves (generalized additive models for location, scale and shape) for spectral power and power ratios, scoring each 15-s segment as a deviation from its matched normal. Logistic detectors trained on report labels identify, localize and describe slowing. External validation used SAI-100: 100 EEGs read by 14 experts (11 per recording).
 
-**Results.** Curves reproduced development and sleep physiology and were calibrated on held-out normals (median centile error 1.1 points). On SAI-100, LENS reached an area under the receiver operating characteristic curve of 0.930 (focal) and 0.908 (generalized), placing 64% and 50% of experts under its curves, comparable to SCORE-AI and the Morgoth foundation model. Expert agreement on slowing was only moderate (κ 0.43--0.47), and reports named it less often when confined to sleep (54% vs 75%).
+**Results.** Curves reproduced development and sleep physiology and were calibrated on held-out normals (median centile error 1.1 points). On SAI-100, LENS reached an area under the receiver operating characteristic curve of 0.930 (focal) and 0.908 (generalized), placing 64% and 50% of experts under its curves, comparable to SCORE-AI and the Morgoth foundation model. Expert agreement was moderate (κ 0.43--0.47); reports named slowing less often when confined to sleep (54% vs 75%).
 
 **Conclusions.** One deviation field, shared by detection and description, identifies slowing at expert level and yields stage-aware automated reports.
 
@@ -49,11 +49,11 @@ Jin Jing <jjing@bidmc.harvard.edu>; Chenxi Sun <cxsun@stanford.edu>; Wolfgang Ga
 
 Slowing of the EEG background is the most common and one of the most clinically consequential abnormalities a neurophysiologist reports: focal slowing points to a localized structural or functional lesion; generalized slowing signals diffuse encephalopathy. Yet whether a given rhythm counts as "slow" is relative: the posterior dominant rhythm that is normal at 4 Hz in an infant would be markedly abnormal in an adult, and delta activity that is pathological in the waking adult is physiological in deep sleep. Interpretation therefore depends on age and state, and in practice remains qualitative and expert-dependent, causing inter-reader variability and blocking scalable, reproducible second reads.
 
-The direction of lifespan spectral change is settled in standard clinical references \[1,2\]: low-frequency power dominates in infancy and declines through childhood as the posterior dominant rhythm matures, and sleep further reshapes the spectrum at every age (**Supplementary S23**). What is missing is a quantitative, lifespan-continuous, stage-resolved reference against which an individual segment can be scored: day-to-day clinical reading still rests on age norms established decades ago on modest, mostly awake samples (**Supplementary S16**).
+The direction of lifespan spectral change is settled in standard clinical references (Schomer and Lopes da Silva, 2018; Ebersole et al., 2014): low-frequency power dominates in infancy and declines through childhood as the posterior dominant rhythm matures, and sleep further reshapes the spectrum at every age (**Supplementary S23**). What is missing is a quantitative, lifespan-continuous, stage-resolved reference against which an individual segment can be scored: day-to-day clinical reading still rests on age norms established decades ago on modest, mostly awake samples (**Supplementary S16**).
 
-A separate literature quantifies pathology directly, without lifespan normalization: the Brain Symmetry Index (BSI) of interhemispheric spectral asymmetry \[3\] and its revised pairwise form \[4\]; slowing ratios such as DAR (delta/alpha) and (delta+theta)/(alpha+beta), which track acute-stroke severity \[5\], with related ratios discriminating ICU delirium and coma; and automated characterisation of the posterior dominant rhythm and adult background pattern \[6--8\], now at hospital-cohort scale \[9\]. These instruments are each tied to one disease and setting, use fixed thresholds, and ignore age, sex, and sleep stages; the background-quantification work, closest in spirit to ours, remains awake, adult and single-feature. Automated interpretation has meanwhile been benchmarked mainly as binary normal/abnormal classification (TUAB \[10,11\]) or as a single brain-age scalar, neither of which localises, grades or describes abnormal findings (**Supplementary S15**).
+A separate literature quantifies pathology directly, without lifespan normalization: the Brain Symmetry Index (BSI) of interhemispheric spectral asymmetry (van Putten and Tavy, 2004) and its revised pairwise form (van Putten, 2007); slowing ratios such as DAR (delta/alpha) and (delta+theta)/(alpha+beta), which track acute-stroke severity (Finnigan and van Putten, 2013), with related ratios discriminating ICU delirium and coma; and automated characterisation of the posterior dominant rhythm and adult background pattern (Lodder and van Putten, 2011; Lodder and van Putten, 2013; Lodder et al., 2014), now at hospital-cohort scale (Zibrandtsen and Kjaer, 2021). These instruments are each tied to one disease and setting, use fixed thresholds, and ignore age, sex, and sleep stages; the background-quantification work, closest in spirit to ours, remains awake, adult and single-feature. Automated interpretation has meanwhile been benchmarked mainly as binary normal/abnormal classification (TUAB; López et al., 2015; Obeid and Picone, 2016) or as a single brain-age scalar, neither of which localises, grades or describes abnormal findings (**Supplementary S15**).
 
-Normal sleep varies substantially between individuals in depth, slow waves, spindles and phasic events (cyclic alternating pattern, CAP), which changes the visualized frequencies and the interpretation of normal versus pathological slowing \[12--15\]; sleep EEG slowing is further influenced by genetic polymorphisms \[16--18\], strongly age-dependent \[19,20\], and increased by medications such as the oxybates and atypical antipsychotics \[21\]. For any conventional sleep stage, slowing therefore varies widely in health and disease, making the determination of what is normal difficult.
+Normal sleep varies substantially between individuals in depth, slow waves, spindles and phasic events (cyclic alternating pattern, CAP), which changes the visualized frequencies and the interpretation of normal versus pathological slowing (Markovic et al., 2025; Gorgoni et al., 2019; Landolt, 2011; Ambrosius et al., 2008); sleep EEG slowing is further influenced by genetic polymorphisms (Bachmann et al., 2012; Bodenmann et al., 2012; Mazzotti et al., 2012), strongly age-dependent (Campos-Beltrán and Marshall, 2021; El Kanbi et al., 2026), and increased by medications such as the oxybates and atypical antipsychotics (Roehrs and Roth, 2010). For any conventional sleep stage, slowing therefore varies widely in health and disease, making the determination of what is normal difficult.
 
 No prior work combines (a) lifespan-continuous and (b) sleep-stage-specific normative modeling of clinical slowing features with (c) per-recording deviation-from-normal scoring, (d) on \>20,000 patients from clinical practice, and (e) closes the loop to clinician-style narrative validated against real reports.
 
@@ -73,11 +73,11 @@ Extraction is implemented in Python so that the pipeline is reproducible and ext
 
 ### 2.3 Sleep staging
 
-We staged each recording from the raw EEG with the Morgoth deep-learning automated sleep stager (5-class window-level model), assigning each 15-second feature segment its majority stage (W/N1/N2/N3/REM) \[22\].
+We staged each recording from the raw EEG with the Morgoth deep-learning automated sleep stager (5-class window-level model), assigning each 15-second feature segment its majority stage (W/N1/N2/N3/REM) (Sun et al., 2026).
 
 ### 2.4 Normative growth curves (GAMLSS)
 
-Each feature × region × sleep stage is fitted separately (11 × 5 × 6 = 330 cells), with the individual 15-second segment as the unit of observation, log-transformed age as the single covariate, and weights that give each recording equal total weight so that long overnight studies do not dominate the deep-sleep cells. Percentile curves are estimated with GAMLSS, the method behind clinical growth charts (Cole & Green \[23\]; Rigby & Stasinopoulos \[24\]), using a Box--Cox-t distribution for positive features and a support-aware model on the real line for log features that take negative values. Every curve is checked against a model-free rolling median and plotted with it in **Figure 1a**; agreement is within 0.04 IQR across the data-dense adult range, with a residual discrepancy confined to the infant peak of the ratio features (**Supplementary S1**). The displayed curves are fitted on the raw feature and the scoring norms on the log-transformed feature; the scoring norms are validated on their own terms against held-out data (**Figure S2**; **Supplementary S1**). Sexes are pooled: conditioning norms on sex changes abnormality discrimination by ΔAUROC ≤ 0.002 in every feature × region × contrast we tested.
+Each feature × region × sleep stage is fitted separately (11 × 5 × 6 = 330 cells), with the individual 15-second segment as the unit of observation, log-transformed age as the single covariate, and weights that give each recording equal total weight so that long overnight studies do not dominate the deep-sleep cells. Percentile curves are estimated with GAMLSS, the method behind clinical growth charts (Cole and Green, 1992; Rigby and Stasinopoulos, 2005), using a Box--Cox-t distribution for positive features and a support-aware model on the real line for log features that take negative values. Every curve is checked against a model-free rolling median and plotted with it in **Figure 1a**; agreement is within 0.04 IQR across the data-dense adult range, with a residual discrepancy confined to the infant peak of the ratio features (**Supplementary S1**). The displayed curves are fitted on the raw feature and the scoring norms on the log-transformed feature; the scoring norms are validated on their own terms against held-out data (**Figure S2**; **Supplementary S1**). Sexes are pooled: conditioning norms on sex changes abnormality discrimination by ΔAUROC ≤ 0.002 in every feature × region × contrast we tested.
 
 ### 2.5 The per-segment deviation field
 
@@ -131,7 +131,7 @@ Scoring each segment against its own (stage, age) normal yields a field that is 
 
 ### 3.4 Detection --- external validation on SAI-100 (SCORE-AI, Morgoth and 14 experts)
 
-SAI-100 tests transfer across institutions and countries and to an independent scoring system: 100 routine scalp EEGs from the SCORE-AI validation study \[25\], drawn from three hospitals in two countries, with SCORE-AI, Morgoth, and 11 expert calls available per recording and no overlap with training. The unchanged pipeline ran end-to-end on all 100 recordings (**Supplementary S17**).
+SAI-100 tests transfer across institutions and countries and to an independent scoring system: 100 routine scalp EEGs from the SCORE-AI validation study (Tveit et al., 2023), drawn from three hospitals in two countries, with SCORE-AI, Morgoth, and 11 expert calls available per recording and no overlap with training. The unchanged pipeline ran end-to-end on all 100 recordings (**Supplementary S17**).
 
 Focal slowing is detected well by all three learned methods (**Figure 2**). LENS reached AUROC 0.930 \[0.862, 0.979\], placing 64% of the individual experts under its ROC curve, against SCORE-AI (a purpose-built EEG classifier) at 0.878 \[0.784, 0.953\] (29% under) and Morgoth at 0.976 \[0.928, 1.000\] (93% under). For generalized slowing LENS reached 0.908 \[0.806, 0.979\] with 50% of experts under, against SCORE-AI 0.931 \[0.878, 0.973\] (57%) and Morgoth 0.951 \[0.897, 0.991\] (71%). On this cohort none of these differences is statistically significant: a paired bootstrap (the same 4,000 recording-level resamples scoring both models) puts every comparison's 95% interval across zero: focal LENS − SCORE-AI +0.052 \[−0.047, +0.155\] (p = 0.30), focal LENS − Morgoth −0.045 \[−0.117, +0.015\], generalized LENS − SCORE-AI −0.023 \[−0.130, +0.061\], generalized LENS − Morgoth −0.043 \[−0.160, +0.042\]. With 100 recordings and 26 focal / 24 generalized positives the study is not powered to separate three detectors of this quality, and we therefore claim only that LENS performs comparably to a dedicated EEG classifier and to a state-of-the-art foundation-model on an unseen cohort, in two countries, with no site-specific refitting. Morgoth's point estimates are the highest on both axes.
 
@@ -143,7 +143,7 @@ On SAI-100 we benchmarked LENS head-to-head against the strongest van Putten ind
 
 ### 3.6 The human ceiling for slowing
 
-**Experts agree only moderately on slowing.** On SAI-100, between-rater Fleiss κ was 0.428 (focal) and 0.470 (generalized) (**Table S2**), and the average reader, graded against the leave-one-out majority of the other readers, reached a balanced accuracy of 0.80 (focal) and 0.79 (generalized). Every "agreement with the report" figure in this literature is bounded by numbers of this size, which is why we validate detection against the majority of multiple raters; an independent external validation of SCORE-AI reports the same human ceiling effect \[26\]. Our continuous score tracks the fraction of readers who marked slowing (Spearman ρ = 0.76 focal, 0.70 generalized), a measure of conspicuity to trained readers.
+**Experts agree only moderately on slowing.** On SAI-100, between-rater Fleiss κ was 0.428 (focal) and 0.470 (generalized) (**Table S2**), and the average reader, graded against the leave-one-out majority of the other readers, reached a balanced accuracy of 0.80 (focal) and 0.79 (generalized). Every "agreement with the report" figure in this literature is bounded by numbers of this size, which is why we validate detection against the majority of multiple raters; an independent external validation of SCORE-AI reports the same human ceiling effect (Mansilla et al., 2024). Our continuous score tracks the fraction of readers who marked slowing (Spearman ρ = 0.76 focal, 0.70 generalized), a measure of conspicuity to trained readers.
 
 ### 3.7 Description --- type, location, persistence, and sleep stage, validated by contrast
 
@@ -173,9 +173,9 @@ Among recordings whose report names slowing, our score does not strongly correla
 
 ## 4. Discussion
 
-This work unifies four previously separate literatures into a single instrument. Unlike lifespan qEEG that reports *normal values*, we score *deviation from normal* per recording. Unlike classic norms (Petersén & Eeg-Olofsson \[27\]; John et al. \[28\]), which are small-N, wake-only, age-banded, and, in the commercial lineage, opaque, our norms are lifespan-continuous, sleep-stage-resolved, built on \~22,000 patients. Unlike disease-specific abnormality indices, which use fixed thresholds tied to one setting, our features are normed against the matched normal population. And unlike binary classifiers or ungrounded report generators, we produce localized, graded, stage-aware descriptions validated against a large clinical report corpus. LENS is the functional-EEG, sleep-stage-resolved analog of the MRI "brain charts" of Bethlehem et al. \[29\], in effect EEG growth charts for clinical slowing, and extends the normative deviation scoring of John et al. \[28,30\] to modern scale and to slowing and asymmetry specifically, adding a described, validated, stage-resolved output rather than a label or a scalar (**Supplementary S21**).
+This work unifies four previously separate literatures into a single instrument. Unlike lifespan qEEG that reports *normal values*, we score *deviation from normal* per recording. Unlike classic norms (Petersén and Eeg-Olofsson, 1971; John et al., 1980), which are small-N, wake-only, age-banded, and, in the commercial lineage, opaque, our norms are lifespan-continuous, sleep-stage-resolved, built on \~22,000 patients. Unlike disease-specific abnormality indices, which use fixed thresholds tied to one setting, our features are normed against the matched normal population. And unlike binary classifiers or ungrounded report generators, we produce localized, graded, stage-aware descriptions validated against a large clinical report corpus. LENS is the functional-EEG, sleep-stage-resolved analog of the MRI "brain charts" of Bethlehem et al. (2022), in effect EEG growth charts for clinical slowing, and extends the normative deviation scoring of John et al. (1980, 1988) to modern scale and to slowing and asymmetry specifically, adding a described, validated, stage-resolved output rather than a label or a scalar (**Supplementary S21**).
 
-**Beyond the Brain Symmetry Index.** Our homologous-channel asymmetry feature is related to the van Putten BSI \[3,4\], but normed against an age- and stage-matched reference and, for the detection decision, replaced by a learned representation; beyond detection we add lateralisation and regional localisation that a symmetry scalar cannot provide (**Supplementary S14**).
+**Beyond the Brain Symmetry Index.** Our homologous-channel asymmetry feature is related to the van Putten BSI (van Putten and Tavy, 2004; van Putten, 2007), but normed against an age- and stage-matched reference and, for the detection decision, replaced by a learned representation; beyond detection we add lateralisation and regional localisation that a symmetry scalar cannot provide (**Supplementary S14**).
 
 **Age-conditioning helps the slowing ratios but does not close the gap.** Conditioning the published slow/fast ratios on our normative curves improves them, while the asymmetry indices are unaffected, as physiology predicts, since interhemispheric symmetry does not vary across the lifespan (**Supplementary S13**).
 
@@ -209,8 +209,7 @@ We present LENS (Lifespan EEG Normative Scoring), to our knowledge the first EEG
 ## Declarations
 
 - **Ethical approval.** This work was conducted under IRB protocol number 2022P000417, with the Beth Israel Deaconess Medical Center (BIDMC) IRB granting a waiver of consent.
-- **Funding.** Dr. Westover's laboratory is supported by grants from the NIH (R01AG073410, R01HL161253, R01NS126282, R01AG073598, R01NS131347, R01NS130119) and by AWS.
-- **Conflicts of interest.** Dr. Westover is a co-founder of, serves as a scientific advisor and consultant to, and has a personal equity interest in Beacon Biosignals. The remaining authors declare no competing interests.
+- **Conflict of Interest Statement.** Dr. Westover is a co-founder of, serves as a scientific advisor and consultant to, and has a personal equity interest in Beacon Biosignals. The remaining authors declare no competing interests.
 - **CRediT author contributions.**  
   **Jin Jing:** Conceptualization, Formal analysis, Methodology, Software, Visualization, Writing -- original draft, Writing -- review & editing.  
   **Chenxi Sun:** Conceptualization, Formal analysis, Methodology, Software, Visualization, Writing -- original draft, Writing -- review & editing.  
@@ -230,7 +229,7 @@ We present LENS (Lifespan EEG Normative Scoring), to our knowledge the first EEG
   **M. Brandon Westover:** Conceptualization, Data curation, Formal analysis, Funding acquisition, Investigation, Methodology, Project administration, Resources, Software, Supervision, Validation, Visualization, Writing -- original draft, Writing -- review & editing.
 
   Under Resources, S.B. provided the SAI-100 evaluation set and its expert reads (§2.9).
-- **Acknowledgements.** We thank the electroencephalographers who annotated the SAI-100 evaluation set, whose independent reads make both the external validation and the human-ceiling analysis possible. We thank the Brain Data Science Platform (BDSP) team for data curation, de-identification and hosting, and the clinical neurophysiology technologists at the contributing centres, whose recordings and reports are the substrate of this work.
+- **Acknowledgements.** We thank the electroencephalographers who annotated the SAI-100 evaluation set, whose independent reads make both the external validation and the human-ceiling analysis possible. We thank the Brain Data Science Platform (BDSP) team for data curation, de-identification and hosting, and the clinical neurophysiology technologists at the contributing centres, whose recordings and reports are the substrate of this work. This work was supported by grants to Dr. Westover's laboratory from the National Institutes of Health (R01AG073410, R01HL161253, R01NS126282, R01AG073598, R01NS131347, R01NS130119) and by Amazon Web Services (AWS). The funders had no role in the design of the study, the collection, analysis and interpretation of data, the writing of the manuscript, or the decision to submit it for publication.
 
 ## Data and code availability
 
@@ -242,45 +241,80 @@ During the preparation of this work the authors used Claude (Anthropic) in order
 
 ## References
 
-*References 31--38 are cited in the Supplementary Material.*
+*Alphabetical, author--year. All entries have been checked against the primary source (Crossref/PubMed).*
 
-*Vancouver style, numbered in citation order; in-text citations use these numbers. All entries have been checked against the primary source (Crossref/PubMed) except reference 28, which is in press and cannot yet be verified.*
+Ambrosius U, Lietzenmaier S, Wehrle R, Wichniak A, Kalus S, Winkelmann J, et al. Heritability of sleep electroencephalogram. *Biol Psychiatry.* 2008;64(4):344--348.
 
-1.  Schomer DL, Lopes da Silva FH, editors. *Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields.* 7th ed. New York: Oxford University Press; 2018.
-2.  Ebersole JS, Husain AM, Nordli DR, editors. *Current Practice of Clinical Electroencephalography.* 4th ed. Philadelphia: Wolters Kluwer; 2014.
-3.  van Putten MJAM, Tavy DLJ. Continuous quantitative EEG monitoring in hemispheric stroke patients using the brain symmetry index. *Stroke.* 2004;35(11):2489--2492.
-4.  van Putten MJAM. The revised brain symmetry index. *Clin Neurophysiol.* 2007;118(11):2362--2367.
-5. Finnigan S, van Putten MJAM. EEG in ischaemic stroke: quantitative EEG can uniquely inform (sub-) acute prognoses and clinical management. *Clin Neurophysiol.* 2013;124(1):10--19.
-6. Lodder SS, van Putten MJAM. Automated EEG analysis: characterizing the posterior dominant rhythm. *J Neurosci Methods.* 2011;200(1):86--93.
-7. Lodder SS, van Putten MJAM. Quantification of the adult EEG background pattern. *Clin Neurophysiol.* 2013;124(2):228--237.
-8. Lodder SS, Askamp J, van Putten MJAM. Computer-assisted interpretation of the EEG background pattern: a clinical evaluation. *PLoS One.* 2014;9(1):e85966.
-9. Zibrandtsen IC, Kjaer TW. Fully automatic peak frequency estimation of the posterior dominant rhythm in a large retrospective hospital EEG cohort. *Clin Neurophysiol Pract.* 2021;6:1--9.
-10. López S, Suarez G, Jungreis D, Obeid I, Picone J. Automated identification of abnormal adult EEGs. *IEEE Signal Process Med Biol Symp (SPMB).* 2015:1--5.
-11. Obeid I, Picone J. The Temple University Hospital EEG data corpus. *Front Neurosci.* 2016;10:196.
-12. Markovic A, Veen D, Hamann C, et al. Joint heritability of sleep EEG spindle activity and thalamic volume in early adolescence. *J Neurosci.* 2025;45(21):e1138242025.
-13. Gorgoni M, Reda F, D'Atri A, et al. The heritability of the human K-complex: a twin study. *Sleep.* 2019;42(6):zsz053.
-14. Landolt HP. Genetic determination of sleep EEG profiles in healthy humans. *Prog Brain Res.* 2011;193:51--61.
-15. Ambrosius U, Lietzenmaier S, Wehrle R, et al. Heritability of sleep electroencephalogram. *Biol Psychiatry.* 2008;64(4):344--348.
-16. Bachmann V, Klaus F, Bodenmann S, et al. Functional ADA polymorphism increases sleep depth and reduces vigilant attention in humans. *Cereb Cortex.* 2012;22(4):962--970.
-17. Bodenmann S, Hohoff C, Freitag C, et al. Polymorphisms of ADORA2A modulate psychomotor vigilance and the effects of caffeine on neurobehavioural performance and sleep EEG after sleep deprivation. *Br J Pharmacol.* 2012;165(6):1904--1913.
-18. Mazzotti DR, Guindalini C, de Souza AA, et al. Adenosine deaminase polymorphism affects sleep EEG spectral power in a large epidemiological sample. *PLoS One.* 2012;7(8):e44154.
-19. Campos-Beltrán D, Marshall L. Changes in sleep EEG with aging in humans and rodents. *Pflugers Arch.* 2021;473(5):841--851.
-20. El Kanbi K, Tort-Colet N, Benchenane K, Destexhe A. EEG and computational aspects of how ageing affects sleep slow waves. *J Sleep Res.* 2026;35(3):e70214.
-21. Roehrs T, Roth T. Drug-related sleep stage changes: functional significance and clinical relevance. *Sleep Med Clin.* 2010;5(4):559--570.
-22. Sun C, Karakis I, Herlopian A, et al. Toward unified and comprehensive automated electroencephalogram interpretation: a multicentre development and validation of an electroencephalogram foundation model. *Lancet Digit Health.* 2026:101039. doi:10.1016/j.landig.2026.101039
-23. Cole TJ, Green PJ. Smoothing reference centile curves: the LMS method and penalized likelihood. *Stat Med.* 1992;11(10):1305--1319.
-24. Rigby RA, Stasinopoulos DM. Generalized additive models for location, scale and shape. *J R Stat Soc Ser C.* 2005;54(3):507--554.
-25. Tveit J, Aurlien H, Plis S, et al. Automated interpretation of clinical electroencephalograms using artificial intelligence (SCORE-AI). *JAMA Neurol.* 2023;80(8):805--812.
-26. Mansilla D, Tveit J, Aurlien H, et al. Generalizability of electroencephalographic interpretation using artificial intelligence: an external validation study. *Epilepsia.* 2024;65(10):3028--3037.
-27.  Petersén I, Eeg-Olofsson O. The development of the electroencephalogram in normal children from the age of 1 through 15 years: non-paroxysmal activity. *Neuropädiatrie.* 1971;2:247--304.
-28.  John ER, Ahn H, Prichep L, et al. Developmental equations for the electroencephalogram. *Science.* 1980;210(4475):1255--1258.
-29.  Bethlehem RAI, Seidlitz J, White SR, et al. Brain charts for the human lifespan. *Nature.* 2022;604(7906):525--533.
-30.  John ER, Prichep LS, Fridman J, Easton P. Neurometrics: computer-assisted differential diagnosis of brain dysfunctions. *Science.* 1988;239(4836):162--169.
-31. Schirrmeister RT, Springenberg JT, Fiederer LDJ, et al. Deep learning with convolutional neural networks for EEG decoding and visualization. *Hum Brain Mapp.* 2017;38(11):5391--5420.
-32. Gemein LAW, Schirrmeister RT, Chrabąszcz P, et al. Machine-learning-based diagnostics of EEG pathology. *NeuroImage.* 2020;220:117021.
-33. Kostas D, Aroca-Ouellette S, Rudzicz F. BENDR: using transformers and a contrastive self-supervised learning task to learn from massive amounts of EEG data. *Front Hum Neurosci.* 2021;15:653659.
-34. Jiang W-B, Zhao L-M, Lu B-L. Large Brain Model for learning generic representations with tremendous EEG data in BCI (LaBraM). *ICLR.* 2024.
-35. Biswal S, Nip Z, Moura Junior V, et al. Automated information extraction from free-text EEG reports. *Proc IEEE EMBC.* 2015:6804--6807.
-36.  Engemann DA, Mellot A, Höchenberger R, et al. A reusable benchmark of brain-age prediction from M/EEG resting-state signals. *NeuroImage.* 2022;262:119512.
-37. Beun AM, van Emde Boas W, Dekker E. Sharp transients in the sleep EEG of healthy adults: a possible pitfall in the diagnostic assessment of seizure disorders. *Electroencephalogr Clin Neurophysiol.* 1998;106(1):44--51.
-38. Hirsch LJ, Fong MWK, Leitinger M, et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 Version. *J Clin Neurophysiol.* 2021;38(1):1--29.
+Bachmann V, Klaus F, Bodenmann S, Schäfer N, Brugger P, Huber S, et al. Functional ADA polymorphism increases sleep depth and reduces vigilant attention in humans. *Cereb Cortex.* 2012;22(4):962--970.
+
+Bethlehem RAI, Seidlitz J, White SR, Vogel JW, Anderson KM, Adamson C, et al. Brain charts for the human lifespan. *Nature.* 2022;604(7906):525--533.
+
+Beun AM, van Emde Boas W, Dekker E. Sharp transients in the sleep EEG of healthy adults: a possible pitfall in the diagnostic assessment of seizure disorders. *Electroencephalogr Clin Neurophysiol.* 1998;106(1):44--51.
+
+Biswal S, Nip Z, Moura Junior V, Bianchi MT, Rosenthal ES, Westover MB. Automated information extraction from free-text EEG reports. *Proc IEEE EMBC.* 2015:6804--6807.
+
+Bodenmann S, Hohoff C, Freitag C, Deckert J, Rétey JV, Bachmann V, et al. Polymorphisms of ADORA2A modulate psychomotor vigilance and the effects of caffeine on neurobehavioural performance and sleep EEG after sleep deprivation. *Br J Pharmacol.* 2012;165(6):1904--1913.
+
+Campos-Beltrán D, Marshall L. Changes in sleep EEG with aging in humans and rodents. *Pflugers Arch.* 2021;473(5):841--851.
+
+Cole TJ, Green PJ. Smoothing reference centile curves: the LMS method and penalized likelihood. *Stat Med.* 1992;11(10):1305--1319.
+
+Ebersole JS, Husain AM, Nordli DR, editors. *Current Practice of Clinical Electroencephalography.* 4th ed. Philadelphia: Wolters Kluwer; 2014.
+
+El Kanbi K, Tort-Colet N, Benchenane K, Destexhe A. EEG and computational aspects of how ageing affects sleep slow waves. *J Sleep Res.* 2026;35(3):e70214.
+
+Engemann DA, Mellot A, Höchenberger R, Banville H, Sabbagh D, Gemein L, et al. A reusable benchmark of brain-age prediction from M/EEG resting-state signals. *NeuroImage.* 2022;262:119512.
+
+Finnigan S, van Putten MJAM. EEG in ischaemic stroke: quantitative EEG can uniquely inform (sub-) acute prognoses and clinical management. *Clin Neurophysiol.* 2013;124(1):10--19.
+
+Gemein LAW, Schirrmeister RT, Chrabąszcz P, Wilson D, Boedecker J, Schulze-Bonhage A, et al. Machine-learning-based diagnostics of EEG pathology. *NeuroImage.* 2020;220:117021.
+
+Gorgoni M, Reda F, D'Atri A, Scarpelli S, Ferrara M, De Gennaro L. The heritability of the human K-complex: a twin study. *Sleep.* 2019;42(6):zsz053.
+
+Hirsch LJ, Fong MWK, Leitinger M, LaRoche SM, Beniczky S, Abend NS, et al. American Clinical Neurophysiology Society's Standardized Critical Care EEG Terminology: 2021 Version. *J Clin Neurophysiol.* 2021;38(1):1--29.
+
+Jiang W-B, Zhao L-M, Lu B-L. Large Brain Model for learning generic representations with tremendous EEG data in BCI (LaBraM). *ICLR.* 2024.
+
+John ER, Ahn H, Prichep L, Trepetin M, Brown D, Kaye H. Developmental equations for the electroencephalogram. *Science.* 1980;210(4475):1255--1258.
+
+John ER, Prichep LS, Fridman J, Easton P. Neurometrics: computer-assisted differential diagnosis of brain dysfunctions. *Science.* 1988;239(4836):162--169.
+
+Kostas D, Aroca-Ouellette S, Rudzicz F. BENDR: using transformers and a contrastive self-supervised learning task to learn from massive amounts of EEG data. *Front Hum Neurosci.* 2021;15:653659.
+
+Landolt HP. Genetic determination of sleep EEG profiles in healthy humans. *Prog Brain Res.* 2011;193:51--61.
+
+Lodder SS, van Putten MJAM. Automated EEG analysis: characterizing the posterior dominant rhythm. *J Neurosci Methods.* 2011;200(1):86--93.
+
+Lodder SS, van Putten MJAM. Quantification of the adult EEG background pattern. *Clin Neurophysiol.* 2013;124(2):228--237.
+
+Lodder SS, Askamp J, van Putten MJAM. Computer-assisted interpretation of the EEG background pattern: a clinical evaluation. *PLoS One.* 2014;9(1):e85966.
+
+López S, Suarez G, Jungreis D, Obeid I, Picone J. Automated identification of abnormal adult EEGs. *IEEE Signal Process Med Biol Symp (SPMB).* 2015:1--5.
+
+Mansilla D, Tveit J, Aurlien H, Avigdor T, Ros-Castello V, Ho A, et al. Generalizability of electroencephalographic interpretation using artificial intelligence: an external validation study. *Epilepsia.* 2024;65(10):3028--3037.
+
+Markovic A, Veen D, Hamann C, Adorjan K, Kaess M, Tuura O'Gorman R, et al. Joint heritability of sleep EEG spindle activity and thalamic volume in early adolescence. *J Neurosci.* 2025;45(21):e1138242025.
+
+Mazzotti DR, Guindalini C, de Souza AAL, Sato JR, Santos-Silva R, Bittencourt LRA, et al. Adenosine deaminase polymorphism affects sleep EEG spectral power in a large epidemiological sample. *PLoS One.* 2012;7(8):e44154.
+
+Obeid I, Picone J. The Temple University Hospital EEG data corpus. *Front Neurosci.* 2016;10:196.
+
+Petersén I, Eeg-Olofsson O. The development of the electroencephalogram in normal children from the age of 1 through 15 years: non-paroxysmal activity. *Neuropädiatrie.* 1971;2:247--304.
+
+Rigby RA, Stasinopoulos DM. Generalized additive models for location, scale and shape. *J R Stat Soc Ser C.* 2005;54(3):507--554.
+
+Roehrs T, Roth T. Drug-related sleep stage changes: functional significance and clinical relevance. *Sleep Med Clin.* 2010;5(4):559--570.
+
+Schirrmeister RT, Springenberg JT, Fiederer LDJ, Glasstetter M, Eggensperger K, Tangermann M, et al. Deep learning with convolutional neural networks for EEG decoding and visualization. *Hum Brain Mapp.* 2017;38(11):5391--5420.
+
+Schomer DL, Lopes da Silva FH, editors. *Niedermeyer's Electroencephalography: Basic Principles, Clinical Applications, and Related Fields.* 7th ed. New York: Oxford University Press; 2018.
+
+Sun C, Karakis I, Herlopian A, Ng MC, Osman G, Sheikh Z, et al. Toward unified and comprehensive automated electroencephalogram interpretation: a multicentre development and validation of an electroencephalogram foundation model. *Lancet Digit Health.* 2026:101039. doi:10.1016/j.landig.2026.101039
+
+Tveit J, Aurlien H, Plis S, Calhoun VD, Tatum WO, Schomer DL, et al. Automated interpretation of clinical electroencephalograms using artificial intelligence. *JAMA Neurol.* 2023;80(8):805--812.
+
+van Putten MJAM. The revised brain symmetry index. *Clin Neurophysiol.* 2007;118(11):2362--2367.
+
+van Putten MJAM, Tavy DLJ. Continuous quantitative EEG monitoring in hemispheric stroke patients using the brain symmetry index. *Stroke.* 2004;35(11):2489--2492.
+
+Zibrandtsen IC, Kjaer TW. Fully automatic peak frequency estimation of the posterior dominant rhythm in a large retrospective hospital EEG cohort. *Clin Neurophysiol Pract.* 2021;6:1--9.
