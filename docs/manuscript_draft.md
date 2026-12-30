@@ -27,19 +27,17 @@ Jin Jing <jjing@bidmc.harvard.edu>; Chenxi Sun <cxsun@stanford.edu>; Wolfgang Ga
 
 ## Highlights
 
-- Lifespan × sleep-stage EEG growth charts score slowing as deviation from normal
+- Lifespan EEG Normative Scoring (LENS) charts score slowing as deviation from the age- and sleep-stage-matched normal
 - LENS detects slowing at expert level on an external multi-expert panel
-- LENS quantifies sleep slowing that clinical reports less often mention
-- LENS auto-generates slowing reports validated against the clinical record
-- Detection is comparable to a dedicated EEG classifier (SCORE-AI)
+- Clinical EEG reports less often mention slowing that is confined to sleep
 
 ## Abstract
 
 **Objective.** Norms for EEG background slowing rest on small, mostly awake samples. We built LENS (Lifespan EEG Normative Scoring): lifespan- and sleep-stage-resolved EEG growth charts and the deviation-from-normal field they yield.
 
-**Methods.** From 25,536 clinical EEGs (21,757 patients; infancy to \>90 y) we estimated age × sleep-stage percentile curves (GAMLSS) for spectral power and its ratios, scoring each 15-s segment as a deviation z from its matched normal. Logistic detectors trained on report labels identify, localize and describe slowing. We validated them on an external 100-EEG multi-expert set, SAI-100 (14 experts; 11 per recording).
+**Methods.** From 25,536 clinical EEGs (21,757 patients; infancy to \>90 y) we estimated age × sleep-stage percentile curves (generalized additive models for location, scale and shape) for spectral power and its ratios, scoring each 15-s segment as a deviation z from its matched normal. Logistic detectors trained on report labels identify, localize and describe slowing. We validated them on an external 100-EEG multi-expert set, SAI-100 (14 experts; 11 per recording).
 
-**Results.** Curves reproduced development and sleep physiology and were calibrated on held-out normals (median centile error 1.1 points). On SAI-100, LENS reached AUROC 0.930 (focal) and 0.908 (generalized), placing 64% and 50% of experts under its curves, comparable to SCORE-AI and the Morgoth foundation model. Expert agreement on slowing was only moderate (κ 0.43--0.47), and reports named it less often when confined to sleep (54% vs 75%).
+**Results.** Curves reproduced development and sleep physiology and were calibrated on held-out normals (median centile error 1.1 points). On SAI-100, LENS reached an area under the receiver operating characteristic curve of 0.930 (focal) and 0.908 (generalized), placing 64% and 50% of experts under its curves, comparable to SCORE-AI and the Morgoth foundation model. Expert agreement on slowing was only moderate (κ 0.43--0.47), and reports named it less often when confined to sleep (54% vs 75%).
 
 **Conclusions.** One deviation field, shared by detection and description, identifies slowing at expert level and yields stage-aware automated reports.
 
@@ -271,6 +269,10 @@ We present LENS (Lifespan EEG Normative Scoring), which provides to our knowledg
 ## Data and code availability
 
 Code is released as the open-source package `bdsp-core/morgoth-slowing-growth-curves`, with a numbered, reproducible pipeline (three tiers: `results`, `features` and `scratch`). We publish per-recording labels (report-derived flags, corrected SAP labels, description descriptors) with provenance. Raw EEG and free-text report content are not redistributed; they are available via BDSP credentialed access. The de-identified derived data and code are published on BDSP as **LENS v1.2.0** (<https://bdsp.io/content/q8qpxsk3sgq57vkm5abp/1.2.0/>; version DOI [10.60508/c3gf-2492](https://doi.org/10.60508/c3gf-2492), concept DOI [10.60508/wt7m-f443](https://doi.org/10.60508/wt7m-f443)) under the BDSP Credentialed Health Data License and Data Use Agreement; the code repository (<https://github.com/bdsp-core/morgoth-slowing-growth-curves>) is licensed CC BY-NC 4.0.
+
+## Declaration of generative AI and AI-assisted technologies in the manuscript preparation process
+
+During the preparation of this work the authors used Claude (Anthropic) in order to help write and check analysis code and to draft and edit text. After using this tool, the authors reviewed and edited the content as needed and take full responsibility for the content of the published article.
 
 ## References
 
