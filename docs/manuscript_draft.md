@@ -23,7 +23,7 @@ Jin Jing <jjing@bidmc.harvard.edu>; Chenxi Sun <cxsun@stanford.edu>; Wolfgang Ga
 
 **ORCID iDs.** Jin Jing 0000-0002-2415-5854; Chenxi Sun 0000-0002-1762-0877; Wolfgang Ganglberger 0000-0002-6029-2450; Alice D. Lam 0000-0001-7754-4637; Haoqi Sun 0000-0002-5041-8312; Daniel M. Goldenholz 0000-0002-8370-2758; Fabio A. Nascimento 0000-0002-7161-6385; Doyle Yuan 0009-0006-0639-644X; Sándor Beniczky 0000-0002-6035-6581; Jennifer A. Kim 0000-0003-3072-6198; Aaron F. Struck 0000-0002-9103-1798; Sahar F. Zafar 0000-0001-5252-5376; Robert J. Thomas 0000-0002-5575-3953; Mouhsin M. Shafi 0000-0002-4531-1967; Tianyu Zhang 0009-0005-2621-9929; M. Brandon Westover 0000-0003-4803-312X.
 
-*Corresponding author:* M. Brandon Westover, Department of Neurology and Neurological Sciences, Stanford University School of Medicine, Stanford, CA, USA, email: <mbwest@stanford.edu>.
+*Corresponding author:* M. Brandon Westover, Department of Neurology and Neurological Sciences, Stanford University School of Medicine, Stanford, CA, USA. Tel: +1 650-862-1154; email: <mbwest@stanford.edu>.
 
 ## Highlights
 
