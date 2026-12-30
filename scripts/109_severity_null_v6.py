@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Figure S9 — "severity is a null result", regenerated on v6.
+"""Figure S8 — "severity is a null result", regenerated on v6.
 
-The manuscript's Figure S9 says: our continuous deviation score does NOT track the reader's
+The manuscript's Figure S8 says: our continuous deviation score does NOT track the reader's
 mild/moderate/marked adjective, and that this stays true when the fragile max-statistic is replaced with a
 robust upper quantile. The figure on disk was produced by scripts/86 from the LEGACY tables (pre-label-fix,
 pre-age-fix), so it was the last stale figure in the paper.
@@ -172,7 +172,7 @@ def main():
           f"{n_sig} clear Bonferroni (p < {bonf:.2g})")
 
     Path("results/severity_null_v6.md").write_text(
-        "# Figure S9 — severity is a null result (regenerated on v6)\n\n"
+        "# Figure S8 — severity is a null result (regenerated on v6)\n\n"
         "Our continuous deviation score against the reader's own **mild / moderate / marked** adjective, on "
         f"**{len(m):,}** cleanly-paired recordings. Two summary statistics are compared: the fragile **MAX** "
         "over each recording's region×stage deviation cells (one artifactual cell can set it) and a robust "

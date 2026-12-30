@@ -32,7 +32,7 @@ from morgoth_slowing.io.edf import load_edf_referential
 from morgoth_slowing.fleet import ingest as fi
 
 RC = os.environ.get("RCLONE_BIN", "/opt/homebrew/bin/rclone")
-# Panel EEGs (OccasionNoise / MoE) carry a RELATIVE source_path (occasionnoise/<fid>.edf, moe/<event>.mat);
+# Panel EEGs (direct EDFs / MoE) carry a RELATIVE source_path (<panel>/<id>.edf, moe/<event>.mat);
 # PANEL_ROOT resolves it. Local dir for pilots; s3://<bucket>/panels or an rclone remote for the fleet
 # (the box has no scratchpad). See docs/fleet_launch.md §0b.
 PANEL_ROOT = os.environ.get("PANEL_ROOT", "").rstrip("/")
@@ -267,7 +267,7 @@ def process_one(m, work):
     eid = m.eeg_id
     if (DONE / f"{eid}.done").exists():
         return "skip"
-    # load branches on source_type: BIDS via S3, OccasionNoise EDF (edf_direct), MoE v7.3 mat (mat_v73)
+    # load branches on source_type: BIDS via S3, direct panel EDF (edf_direct), MoE v7.3 mat (mat_v73)
     stype = str(getattr(m, "source_type", "bids") or "bids")
     if stype in ("edf_direct", "mat_v73"):
         from morgoth_slowing.io import panels
@@ -278,7 +278,7 @@ def process_one(m, work):
         if local is None:
             return "nopanelfile"
         if stype == "edf_direct":
-            data, chs, fs, _, _ = panels.read_occasion_edf(str(local))   # OccasionNoise (~50 min)
+            data, chs, fs, _, _ = panels.read_panel_edf(str(local))      # full-length panel EDF
         else:
             data, chs, fs = panels.read_moe_mat(str(local))              # MoE (one 15-s segment)
         ep = str(sp); resolve_reason = stype
@@ -338,12 +338,12 @@ def main(n=10):
     # ALL=1 processes the whole manifest (sharded); else the first `n` (pilot, PILOT_TASK-filtered).
     shard = os.environ.get("SHARD")
     if os.environ.get("PILOT_MIX") == "1":
-        # prove all 3 source types: k BDSP (bids) + k OccasionNoise (edf_direct) + k MoE (mat_v73)
+        # prove the source types present: k BDSP (bids) + k direct panel EDFs (edf_direct) + k MoE (mat_v73)
         k = n; man["_st"] = man.get("source_type", "bids").fillna("bids")
         bids = man[(man._st == "bids") & (man.bids_task == "rEEG")].head(k)
-        occ = man[man.panel_set == "occasionnoise"].head(k)
+        edf = man[man._st == "edf_direct"].head(k)
         moe = man[man.panel_set == "moe"].head(k)
-        picks = pd.concat([bids, occ, moe]); print(f"MIXED pilot: {len(bids)} bids + {len(occ)} OccasionNoise + {len(moe)} MoE")
+        picks = pd.concat([bids, edf, moe]); print(f"MIXED pilot: {len(bids)} bids + {len(edf)} edf_direct + {len(moe)} MoE")
     elif os.environ.get("ALL") == "1" or shard:
         picks = man.reset_index(drop=True)
         if shard:

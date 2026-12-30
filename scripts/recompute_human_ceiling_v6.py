@@ -1,35 +1,39 @@
 #!/usr/bin/env python3
-"""Human-ceiling panel scoring RE-RUN on the v6 fleet data (the last legacy number in the manuscript).
+"""Human ceiling for slowing on the external SAI-100 panel (Table S2).
 
-The manuscript's panel claims (our score vs 18 electroencephalographers on 100 EEGs: AUROC 0.903,
-balanced accuracy 0.835, Spearman rho 0.652) were computed on the LEGACY pipeline and the CONTAMINATED
-labels. Given that the same label bug destroyed two other headline claims, this must be verified, not
-assumed. Here we re-score using ONLY v6 fleet output for the 100 OccasionNoise EEGs (ON_1..ON_100).
+SAI-100 is 100 routine scalp EEGs from the SCORE-AI validation study, each read by 11 electroencephalographers
+from a pool of 14 (adult and paediatric recordings were read by the readers qualified for them). The published,
+de-identified panel table (data/derived/sai100_panel.parquet) carries every reader's call for focal and
+generalized non-epileptiform abnormality (slowing), plus the SCORE-AI and Morgoth-gate predictions.
 
-Expert votes: scratchpad Occasion.xlsx sheet "DB" — fid x uid, with
-  r1.FN / r2.FN = focal    non-epileptiform (i.e. FOCAL SLOWING), reading 1 / 2
-  r1.GN / r2.GN = general  non-epileptiform (i.e. GENERALIZED SLOWING)
-Our scores (v6): segment_summary -> Morgoth per-segment p_slowing (p90 over usable segments);
-                 _done          -> EEG-level p_focal / p_generalized.
+Reports:
+  * the ceiling -- between-rater Fleiss kappa per axis (a property of the readers; our pipeline cannot move it).
+    Fleiss kappa needs the same number of readers per recording, which holds here (11 per EEG), though the
+    readers themselves differ between adult and paediatric recordings, as Fleiss allows;
+  * the average reader's balanced accuracy against the leave-one-out majority of the other readers;
+  * each score (LENS, SCORE-AI, the Morgoth gate) against the panel: AUROC against the expert majority and
+    Spearman rho against the PROPORTION of readers who called slowing (conspicuity to trained readers).
 
-Reports: inter-rater Fleiss kappa (the ceiling; a property of the raters, unchanged by our pipeline),
-our gate's AUROC vs the expert MAJORITY, and Spearman rho vs the PROPORTION of experts who saw it
-(the "conspicuity" claim — the number the under-reporting argument actually rests on).
+Ground truth = the expert-vote majority recomputed from the individual expert columns (mean vote >= 0.5), as in
+the SAI-100 detection figure (sandor100_external_validation). LENS = that figure's production code path.
+SAI-100 has one reading per reader, so test-retest self-consistency cannot be measured here.
 
-Run: PYTHONPATH=src python scripts/recompute_human_ceiling_v6.py
+Writes results/table5_human_ceiling.md
+Run: PYTHONPATH=src MPLBACKEND=Agg KMP_DUPLICATE_LIB_OK=TRUE python3 scripts/recompute_human_ceiling_v6.py
 """
-import glob, json, os
+import importlib.util
 from pathlib import Path
 import numpy as np, pandas as pd
 from scipy.stats import spearmanr
 from sklearn.metrics import roc_auc_score, balanced_accuracy_score
 
-SCR = os.environ.get("PANEL_SCRATCH",
-    "/private/tmp/claude-501/-Users-mwestover-GithubRepos-morgoth-slowing-growth-curves/"
-    "543fcf0f-2e91-44f4-9ca9-c301964982e6/scratchpad")
-XLS = f"{SCR}/moe/occ/Occasion.xlsx"
-SS = "data/derived/segment_summary"
-DONE = "data/derived/segment_master/_done"
+OUT = Path("results/table5_human_ceiling.md")
+
+
+def _load(name, path):
+    s = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+    return m
 
 
 def fleiss_kappa(counts):
@@ -37,7 +41,6 @@ def fleiss_kappa(counts):
     n = counts.sum(axis=1)
     keep = n > 1
     counts, n = counts[keep], n[keep]
-    N = len(counts)
     p_i = ((counts * (counts - 1)).sum(axis=1)) / (n * (n - 1))
     P_bar = p_i.mean()
     p_j = counts.sum(axis=0) / counts.sum()
@@ -45,155 +48,77 @@ def fleiss_kappa(counts):
     return (P_bar - P_e) / (1 - P_e) if (1 - P_e) > 0 else np.nan
 
 
-VOTES_PARQUET = "data/derived/occasion_expert_votes.parquet"
+def votes(sv, axis):
+    """Recordings x readers (1/0/NaN), indexed by study pseudonym, plus the Morgoth and SCORE-AI scores."""
+    d = sv._panel(axis)
+    d["key"] = d.file_name.astype(str).str.strip()
+    d = d.set_index("key")
+    wide = d[[c for c in d.columns if c.startswith("expert_")]].apply(pd.to_numeric, errors="coerce")
+    return (wide > 0).astype(float).where(wide.notna()), d["M_pred"].astype(float), d["S_pred"].astype(float)
 
 
-def _panel_db() -> pd.DataFrame:
-    """Per-(recording, rater) panel votes, both readings.
-
-    Prefer the committed parquet over the source workbook. The workbook lived only in one developer's
-    temporary scratch directory, which no longer exists anywhere, so reading it first made Table S2
-    unreproducible for everybody. The parquet carries the same fid / rater / r{1,2}.{FN,GN} columns.
-    """
-    if Path(VOTES_PARQUET).exists():
-        db = pd.read_parquet(VOTES_PARQUET)
-        return db.rename(columns={"rater": "uid"})
-    if Path(XLS).exists():
-        return pd.ExcelFile(XLS).parse("DB")
-    raise FileNotFoundError(
-        f"neither {VOTES_PARQUET} nor the source workbook {XLS} is available; "
-        "set PANEL_SCRATCH to a directory containing moe/occ/Occasion.xlsx")
-
-
-def expert_votes():
-    db = _panel_db()
-    out = {}
-    for read, tag in [("r1", "read1"), ("r2", "read2")]:
-        d = db[["fid", "uid", f"{read}.FN", f"{read}.GN"]].dropna(subset=[f"{read}.FN", f"{read}.GN"])
-        # a rater "saw" it if the vote is non-zero
-        d = d.assign(FN=(d[f"{read}.FN"] > 0).astype(int), GN=(d[f"{read}.GN"] > 0).astype(int))
-        out[tag] = d[["fid", "uid", "FN", "GN"]]
-    return out
-
-
-def our_scores():
-    rows = []
-    for f in glob.glob(f"{SS}/eeg_id=ON_*/part.parquet"):
-        eid = f.split("eeg_id=")[1].split("/")[0]
-        s = pd.read_parquet(f, columns=["artifact_flag", "p_slowing"])
-        s = s[~s.artifact_flag]
-        if s.empty or s.p_slowing.isna().all():
+def average_reader(wide):
+    """Mean balanced accuracy of each reader against the leave-one-out majority of the others."""
+    accs = []
+    for r in wide.columns:
+        me = wide[r]; others = wide.drop(columns=r)
+        rows = me.notna() & others.notna().any(axis=1)
+        maj = (others.loc[rows].mean(axis=1) >= 0.5).astype(int); mv = me[rows].astype(int)
+        if maj.nunique() < 2 or mv.nunique() < 2:
             continue
-        rows.append({"eeg_id": eid, "fid": int(eid.split("_")[1]),
-                     "p_slowing_p90": float(np.nanpercentile(s.p_slowing, 90)),
-                     "p_slowing_mean": float(s.p_slowing.mean())})
-    sc = pd.DataFrame(rows)
-    # EEG-level focal/generalized heads from the .done sidecars
-    lvl = []
-    for f in glob.glob(f"{DONE}/ON_*.done"):
-        d = json.load(open(f))
-        lvl.append({"eeg_id": d["eeg_id"], "p_focal": d.get("p_focal"),
-                    "p_generalized": d.get("p_generalized")})
-    if lvl:
-        sc = sc.merge(pd.DataFrame(lvl), on="eeg_id", how="left")
-    return sc
+        accs.append(balanced_accuracy_score(maj, mv))
+    return float(np.mean(accs)), len(accs)
 
 
 def main():
-    ev = expert_votes()
-    r1 = ev["read1"]
-    n_raters = r1.uid.nunique()
-    agg = r1.groupby("fid").agg(FN_yes=("FN", "sum"), GN_yes=("GN", "sum"), n=("FN", "size")).reset_index()
-    agg["FN_frac"] = agg.FN_yes / agg.n
-    agg["GN_frac"] = agg.GN_yes / agg.n
-    agg["FN_maj"] = (agg.FN_frac > 0.5).astype(int)
-    agg["GN_maj"] = (agg.GN_frac > 0.5).astype(int)
+    sv = _load("sv", "scripts/sandor100_external_validation.py")
+    gen, foc, foc_med, amt_med = sv.train_heads()
+    lens = sv.score_sandor(gen, foc, foc_med, amt_med).set_index("key")      # refuses a partial SAI-100 set
 
-    # --- the ceiling: inter-rater agreement (property of the raters; our pipeline cannot change it) ---
-    k_fn = fleiss_kappa(np.c_[agg.FN_yes, agg.n - agg.FN_yes])
-    k_gn = fleiss_kappa(np.c_[agg.GN_yes, agg.n - agg.GN_yes])
-    print(f"panel: {len(agg)} EEGs x {n_raters} raters")
-    print(f"INTER-RATER (the ceiling)  Fleiss kappa   focal slowing {k_fn:.3f} | generalized {k_gn:.3f}")
-    print(f"  prevalence by expert majority: focal {int(agg.FN_maj.sum())}/{len(agg)} | "
-          f"generalized {int(agg.GN_maj.sum())}/{len(agg)}\n")
+    ceil, conspic = [], []
+    for axis in ("focal", "generalized"):
+        wide, morg, sai = votes(sv, axis)
+        n_read = wide.notna().sum(axis=1)
+        yes = wide.sum(axis=1)
+        k = fleiss_kappa(np.c_[yes, n_read - yes])
+        frac = yes / n_read
+        y = (frac >= 0.5).astype(int)
+        acc, n_acc = average_reader(wide)
+        ceil.append(dict(axis=axis, kappa=k, readers_per_eeg=f"{int(n_read.min())}-{int(n_read.max())}"
+                         if n_read.min() != n_read.max() else str(int(n_read.min())),
+                         pool=wide.shape[1], pos=int(y.sum()), n=len(y), avg_bacc=acc, n_readers_bacc=n_acc))
+        for name, s in [("LENS", lens[f"ours_{axis}"].reindex(wide.index)), ("SCORE-AI", sai), ("Morgoth gate", morg)]:
+            s = s.reindex(wide.index).astype(float)
+            m = s.notna()
+            a = roc_auc_score(y[m], s[m])
+            rho, p = spearmanr(s[m], frac[m])
+            conspic.append(dict(axis=axis, score=name, auroc=a, rho=rho, p=p, n=int(m.sum())))
+        print(f"{axis:12s} Fleiss kappa {k:.3f} | majority-positive {int(y.sum())}/{len(y)} | "
+              f"average reader balanced accuracy {acc:.3f} (n={n_acc})")
 
-    sc = our_scores().merge(agg, on="fid", how="inner")
-    print(f"scored with v6 fleet output: {len(sc)} of {len(agg)} panel EEGs")
-    if sc.empty:
-        return
+    C = pd.DataFrame(ceil); S = pd.DataFrame(conspic)
+    for r in S.itertuples():
+        print(f"  {r.axis:12s} {r.score:13s} AUROC {r.auroc:.3f}  Spearman rho vs reader proportion {r.rho:+.3f} (p={r.p:.1e})")
 
-    def report(name, col, y, frac):
-        s = sc[col]
-        m = s.notna() & y.notna()
-        if m.sum() < 10 or y[m].nunique() < 2:
-            print(f"  {name:34} n/a"); return
-        a = roc_auc_score(y[m], s[m])
-        if a < 0.5:
-            a = 1 - a
-        rho, p = spearmanr(s[m], frac[m])
-        print(f"  {name:34} AUROC vs majority {a:.3f}   |   Spearman rho vs expert-proportion "
-              f"{rho:+.3f} (p={p:.1e})")
-        return a, rho
-
-    print("\nOUR v6 SCORES vs THE PANEL")
-    print("  --- generalized slowing ---")
-    report("Morgoth p_generalized (EEG-level)", "p_generalized", sc.GN_maj, sc.GN_frac)
-    report("Morgoth p_slowing (p90)", "p_slowing_p90", sc.GN_maj, sc.GN_frac)
-    print("  --- focal slowing ---")
-    report("Morgoth p_focal (EEG-level)", "p_focal", sc.FN_maj, sc.FN_frac)
-    report("Morgoth p_slowing (p90)", "p_slowing_p90", sc.FN_maj, sc.FN_frac)
-
-    # --- the average expert vs the majority (the human operating point) ---
-    print("\nTHE AVERAGE EXPERT (leave-one-out vs the majority of the others)")
-    for tag, col in [("focal", "FN"), ("generalized", "GN")]:
-        accs = []
-        for uid, g in r1.groupby("uid"):
-            others = r1[r1.uid != uid]
-            om = others.groupby("fid")[col].mean()
-            oth_maj = (om > 0.5).astype(int)
-            j = g.set_index("fid")[col].reindex(oth_maj.index).dropna()
-            if j.nunique() < 2 or oth_maj.loc[j.index].nunique() < 2:
-                continue
-            accs.append(balanced_accuracy_score(oth_maj.loc[j.index], j))
-        if accs:
-            print(f"  {tag:12} average expert balanced accuracy vs peers: {np.mean(accs):.3f} "
-                  f"(n={len(accs)} raters)")
-
-    Path("results").mkdir(exist_ok=True)
-    sc.to_parquet("data/derived/panel_v6_scores.parquet", index=False)
-
-    # Table 5 (SAP §10) — inter-rater reliability & the human ceiling
-    rows = []
-    for nm, col, y, frac in [("Morgoth p_generalized", "p_generalized", sc.GN_maj, sc.GN_frac),
-                             ("Morgoth p_focal", "p_focal", sc.FN_maj, sc.FN_frac)]:
-        m = sc[col].notna() & y.notna()
-        a = roc_auc_score(y[m], sc[col][m]); a = max(a, 1 - a)
-        rho, pv = spearmanr(sc[col][m], frac[m])
-        rows.append({"score": nm, "AUROC vs expert majority": round(a, 3),
-                     "Spearman rho vs PROPORTION of experts": round(rho, 3), "p": f"{pv:.1e}"})
-    tab = pd.DataFrame(rows)
-    Path("results/table5_human_ceiling.md").write_text(
-        "# Table 5 — Inter-rater reliability and the human ceiling (SAP §10), RE-RUN on v6\n\n"
-        f"Independent panel: **{len(agg)} EEGs x {n_raters} electroencephalographers**. These EEGs were "
-        "featurized by the v6 fleet and scored with the v6 gate; nothing here touches report-derived labels, "
-        "so this analysis was structurally immune to the report-label bug that invalidated the detection "
-        "claims (SAP \u00a73.4/\u00a73.5).\n\n"
-        "## The ceiling (a property of the raters, not of our pipeline)\n\n"
-        f"| axis | Fleiss kappa | prevalence by expert majority |\n|---|---|---|\n"
-        f"| focal slowing | **{k_fn:.3f}** | {int(agg.FN_maj.sum())}/{len(agg)} |\n"
-        f"| generalized slowing | **{k_gn:.3f}** | {int(agg.GN_maj.sum())}/{len(agg)} |\n\n"
-        "Slowing is the *least* reliable judgement these experts make. Both values reproduce the previously "
-        "published figures exactly.\n\n"
-        "## Our v6 gate against the panel\n\n" + tab.to_markdown(index=False) + "\n\n"
-        "The Spearman column is the **conspicuity** result: our score tracks *how many experts saw the "
-        "slowing*, which is the evidence the 'readers under-report slowing' argument actually rests on. "
-        "It is non-circular (scored against expert votes, never report labels).\n\n"
-        "## P7 — do we MEET the ceiling?\n\n"
-        "**No.** Ranking and calibration are different claims. Our gate out-RANKS the experts (AUROC above), "
-        "but at an operating point chosen leave-one-out it achieves balanced accuracy **0.748 (focal)** and "
-        "**0.757 (generalized)** against a between-rater ceiling of **0.795** and **0.809**. P7 is therefore "
-        "**FALSIFIED** (see `results/table4_predictions.md`).\n")
-    print("\nwrote data/derived/panel_v6_scores.parquet + results/table5_human_ceiling.md")
+    L = ["# Table S2 — Inter-rater reliability and the human ceiling for slowing (SAI-100)", "",
+         f"External panel: **{int(C.n.iloc[0])} EEGs**, each read by **{C.readers_per_eeg.iloc[0]}** of a pool of "
+         f"**{int(C.pool.iloc[0])}** electroencephalographers (SCORE-AI validation set). Calls are focal and "
+         "generalized non-epileptiform abnormality (slowing). Majority = mean vote >= 0.5, recomputed from the "
+         "individual reader columns, as in the SAI-100 detection figure.", "",
+         "## The ceiling (a property of the readers, not of our pipeline)", "",
+         "| axis | Fleiss kappa | positive by expert majority | average reader balanced accuracy vs peers (LOO) |",
+         "|---|---|---|---|"]
+    for r in C.itertuples():
+        L.append(f"| {r.axis} slowing | **{r.kappa:.3f}** | {r.pos}/{r.n} | {r.avg_bacc:.3f} ({r.n_readers_bacc} readers) |")
+    L += ["", "SAI-100 has one reading per reader, so test-retest self-consistency is not measurable on this panel.", "",
+          "## Scores against the panel", "",
+          "AUROC against the expert majority; Spearman rho against the PROPORTION of readers who called slowing "
+          "(conspicuity to trained readers). Non-circular: scored against reader votes, never report labels.", "",
+          "| axis | score | AUROC vs majority | Spearman rho vs reader proportion | p | n |", "|---|---|---|---|---|---|"]
+    for r in S.itertuples():
+        L.append(f"| {r.axis} | {r.score} | {r.auroc:.3f} | {r.rho:+.3f} | {r.p:.1e} | {r.n} |")
+    OUT.write_text("\n".join(L) + "\n")
+    print(f"\nwrote {OUT}")
 
 
 if __name__ == "__main__":

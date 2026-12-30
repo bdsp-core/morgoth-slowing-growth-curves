@@ -82,7 +82,7 @@ Per-segment context + whole-head/spatial metrics that are not per-channel. Parti
 | `eeg_datetime` | str | `YYYYMMDDHHMMSS` | recording start |
 | `src` | category | `cohort`,`expansion` | provenance (never inferred from filename) |
 | `panel` | bool | | True if in a multi-rater expert set (SAP §3.6) |
-| `panel_set` | category | `none`,`occasionnoise`,`moe` | which expert panel |
+| `panel_set` | category | `none`,`moe` | which expert panel |
 | `age` | float32 | years | age at recording (fractional where available) |
 | `sex` | category | `F`,`M`,`unknown` | recorded sex (norms pool sexes; SAP §6.2) |
 | `source_edf` | str | | the EXACT source pulled (BIDS session path or panel source_path) — provenance |
@@ -135,9 +135,9 @@ The expert-panel scores that supply inter-rater reliability and the human ceilin
 | column | type | allowed | definition |
 |---|---|---|---|
 | `eeg_id` | str | | panel recording key (join to `recording_meta` where `panel=True`) |
-| `panel_set` | category | `occasionnoise`,`moe` | which panel |
+| `panel_set` | category | `moe` | which panel |
 | `rater` | category | `R01`…`Rnn` | anonymized rater (author `bwestove`→flagged, excluded from validation) |
-| `read` | category | `I`,`II` | OccasionNoise re-read part (within-rater); `I` elsewhere |
+| `read` | category | `I`,`II` | re-read part (within-rater) where a panel has one; `I` elsewhere |
 | `axis` | category | `presence`,`focal`,`generalized`,`band`,`side`,`topography` | scored axis |
 | `value` | category | axis-specific (e.g. band δ/θ/α/β) | the rater's call |
 | `consensus_value` | category | | panel majority/adjudicated value for that EEG×axis |

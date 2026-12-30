@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Give the slowing an actual frequency, not just a band (review item C146-c).
 
-Shafi, on Figure 4 panel (1,2): the clinical report says "3-5 Hz" while LENS says "theta-delta". A band word
+Shafi, on Figure 3 panel (1,2): the clinical report says "3-5 Hz" while LENS says "theta-delta". A band word
 throws away the number a clinician actually wrote down. This adds the missing measurement and checks it
 against what the reports say.
 

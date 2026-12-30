@@ -1,4 +1,4 @@
-# ONE recording-level Morgoth-free model (aggregated features) — report-trained, tested on all
+# ONE recording-level Morgoth-free model (aggregated features) — report-trained, tested on report-test
 
 Per-segment features aggregated per recording as {mean,p90,max,prev}; degrades to a single clip. Trained on report-train. MoE truth = canonical Experts-sheet consensus.
 
@@ -6,5 +6,3 @@ Per-segment features aggregated per recording as {mean,p90,max,prev}; degrades t
 |---|---|---|---|---|---|---|
 | report-test | focal | ours | 0.737 | 0.628 | – | – |
 | report-test | generalized | ours | 0.717 | 0.391 | – | – |
-| occasion | focal | ours | 0.908 [0.815, 0.978] | 0.710 | 53% | 53% |
-| occasion | generalized | ours | 0.937 [0.884, 0.979] | 0.756 | 39% | 33% |

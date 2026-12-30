@@ -21,23 +21,21 @@ STY = "figures/story"; G = "figures/growth_v2"; SC = "figures/stage_curves"; RF 
 FIGS = {
     # ---- MAIN (1 table + 6 figures) ----
     "Figure1_normative_model.png":   ([f"{G}/keystone_growth_grid.png", f"{G}/topo_rel_delta_by_age_stage.png"], 1, "76, 77"),
-    "Figure2_detection.png":         ([f"{STY}/s0d_single_occasion_generalized.png", f"{STY}/s0e_occasion_focal.png"], 1, "54, 55, 66"),
-    "Figure3_sandor_external.png":   ([f"{STY}/sandor100_slowing.png"], 1, "sandor100_external_validation"),
-    "Figure4_example_focal.png":      ([f"{STY}/s4_examples_eeg_focal.png"], 1, "62, 63"),
-    "Figure5_example_generalized.png": ([f"{STY}/s4_examples_eeg_generalized.png"], 1, "62, 63"),
-    # Figures 4 and 5 carry two panels each so they print at full size; the mildest focal and
+    "Figure2_sai100_external.png":   ([f"{STY}/sandor100_slowing.png"], 1, "sandor100_external_validation"),
+    "Figure3_example_focal.png":      ([f"{STY}/s4_examples_eeg_focal.png"], 1, "62, 63"),
+    "Figure4_example_generalized.png": ([f"{STY}/s4_examples_eeg_generalized.png"], 1, "62, 63"),
+    # Figures 3 and 4 carry two panels each so they print at full size; the mildest focal and
     # generalized examples move here rather than being dropped.
-    "FigureS10_example_mild.png":     ([f"{STY}/s4_examples_eeg_mild.png"], 1, "62, 63"),
-    "Figure6_description_contrast.png": ([f"{STY}/s4_d2.png", f"{STY}/s4_d5.png"], 1, "57"),
-    "Figure7_sleep_underreporting.png": ([f"{G}/v4a_wake_sleep.png"], 1, "fig6_sleep_naming (95b stat)"),
+    "FigureS9_example_mild.png":      ([f"{STY}/s4_examples_eeg_mild.png"], 1, "62, 63"),
+    "Figure5_description_contrast.png": ([f"{STY}/s4_d2.png", f"{STY}/s4_d5.png"], 1, "57"),
+    "Figure6_sleep_underreporting.png": ([f"{G}/v4a_wake_sleep.png"], 1, "fig6_sleep_naming (95b stat)"),
     # ---- SUPPLEMENTARY ----
     "FigureS1_architecture.png":     ([f"{STY}/architecture.png"], 1, "architecture_diagram"),
     "FigureS5_deviation_field.png":  ([f"{STY}/s2_segment_deviation.png"], 1, "44"),
     "FigureS4_curvebank.png":        ([f"{SC}/rel_delta__whole_head.png", f"{SC}/TAR__whole_head.png", f"{SC}/DAR__whole_head.png"], 1, "111"),
-    "FigureS8_description_panels.png": ([f"{STY}/s4_d1.png", f"{STY}/s4_d3.png", f"{STY}/s4_d4.png", f"{STY}/s4_d6.png"], 1, "57, 58"),
-    "FigureS6_localized_focal.png":  ([f"{STY}/s0_occasion_ours_v4_focal.png"], 1, "49"),
-    "FigureS9_severity_null.png":    ([f"{G}/severity_recalibrated.png"], 1, "109"),
-    "FigureS7_vanputten.png":        (["figures/figs/vanputten_panel_s7.png"], 1, "vanputten_panel_s7"),
+    "FigureS7_description_panels.png": ([f"{STY}/s4_d1.png", f"{STY}/s4_d3.png", f"{STY}/s4_d4.png", f"{STY}/s4_d6.png"], 1, "57, 58"),
+    "FigureS8_severity_null.png":    ([f"{G}/severity_recalibrated.png"], 1, "109"),
+    "FigureS6_vanputten.png":        (["figures/figs/vanputten_panel_s7.png"], 1, "vanputten_panel_s7"),
     "FigureS3_topoplot_TAR.png":     ([f"{G}/topo_TAR_by_age_stage.png"], 1, "77"),
     "FigureS2_centile_calibration.png": ([f"{STY}/s9_centile_calibration.png"], 1, "78"),
 }
@@ -72,7 +70,7 @@ def page_width_per_panel(ncols: int) -> float:
 
     The composite is COLW*ncols inches wide, but it is printed at 7in regardless, so a two-up figure gives
     each panel 3.5in of page -- not 7. Comparing against COLW alone under-reports exactly the multi-panel
-    figures (Figure 5, Figure S8) whose text is smallest on the page.
+    figures (Figure 4, Figure S7) whose text is smallest on the page.
     """
     return PAGE_W / ncols
 
@@ -146,14 +144,14 @@ def compose(out_path: Path, panels: list[str], ncols: int) -> bool:
     row_h = [max(cell_h[r * ncols:(r + 1) * ncols]) for r in range(nrows)]
     fig = plt.figure(figsize=(COLW * ncols, sum(row_h)))
     # hspace was 0.03, which put each panel letter on top of the previous panel's x-axis labels (the "B"
-    # of Figure 2 and Figure 6 sat in among the tick labels of panel A). The letter needs a line of its own.
+    # of the two-panel detection and description-contrast figures sat in among the tick labels of panel A). The letter needs a line of its own.
     gs = fig.add_gridspec(nrows, ncols, height_ratios=row_h, hspace=0.115, wspace=0.03)
     for i, im in enumerate(imgs):
         r, c = divmod(i, ncols)
         ax = fig.add_subplot(gs[r, c]); ax.imshow(im); ax.axis("off")
         if n > 1:
             # OUTSIDE the axes: at (0, 1) the letter sat on the panel image and covered the neighbouring
-            # y-axis label ("signed asymmetry z" lost its first character in Figure 6).
+            # y-axis label ("signed asymmetry z" lost its first character in the description-contrast figure).
             ax.text(-0.015, 1.015, chr(65 + i), transform=ax.transAxes, fontsize=17, fontweight="bold",
                     va="bottom", ha="right")
     # Save at whatever pixel density leaves the PRINTED figure at >= MIN_DPI.

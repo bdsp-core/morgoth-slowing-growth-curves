@@ -32,7 +32,7 @@ def main():
     # reader was left to add three numbers that do not obviously sum to any denominator stated elsewhere.
     Path("results/story").mkdir(parents=True, exist_ok=True)
     Path("results/story/p6_naming_totals.md").write_text(
-        "# Figure 7 denominators (where LENS finds the slowing visible)\n\n"
+        "# Figure 6 denominators (where LENS finds the slowing visible)\n\n"
         "One cleanly paired recording per patient. Groups are exclusive and exhaust the classified set.\n\n"
         "| group | n | reports that name slowing |\n|---|---|---|\n"
         + "".join(f"| {l.replace(chr(10), ' ')} | {n:,} | {r:.1f}% |\n"
@@ -69,7 +69,7 @@ def main():
     ax.set_ylim(0, max(rates) + 20)
     ax.set_yticks(range(0, 81, 20))
     ax.tick_params(axis="x", length=0)
-    # Title in the Figure 7 caption (Clinical Neurophysiology).
+    # Title in the Figure 6 caption (Clinical Neurophysiology).
     fig.tight_layout()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=300, bbox_inches="tight"); plt.close(fig)

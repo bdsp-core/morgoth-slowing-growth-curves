@@ -9,7 +9,7 @@ tiers (pick by how much you want to rebuild):
 R is needed by **every tier, including `results`** — not just `features`/`scratch`, as this line used to say.
 `scripts/115` fits the scoring norms and is a `features` step, but `scripts/76` re-fits the displayed curves
 for **Figure 1a** and runs at stage 4, inside the fast results tier. Without R the results tier fails on
-Figure 1a alone; the other 19 display items are pure Python. Steps that call R are marked `[R]` below. On
+Figure 1a alone; every other display item is pure Python. Steps that call R are marked `[R]` below. On
 macOS:
 
 ```bash
@@ -27,8 +27,7 @@ bash scripts/reproduce_story.sh scratch            # ~24 h — from raw EDFs on 
 ## Data access (before the `results`/`features` tiers)
 
 **How much you actually need depends on the tier.** A figure-loop install is **~1.9 GB**, not 71 GB: the
-flat parquets, the norm grids, the report manifest, `figure_cache/` and ~90 MB of panel partitions (ON-100
-and SAI-100). That regenerates **all 22** stage-4 producers — every figure and every table — and does so
+flat parquets, the norm grids, the report manifest, `figure_cache/` and ~45 MB of SAI-100 panel partitions. That regenerates **all 25** stage-4 producers — every figure and every table — and does so
 **bit-identically** to a full install. That equivalence is tested, not asserted: hiding all 71 GB and
 re-running produces byte-identical result files.
 
@@ -55,21 +54,19 @@ features, which is all the `results` tier reads out of the per-segment field, an
 change to the deviation field.
 
 ```bash
-# figure loop (~1.9 GB) -- rebuilds ALL 22 producers, bit-identically to a full install
+# figure loop (~1.9 GB) -- rebuilds ALL 25 producers, bit-identically to a full install
 aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/ data/derived/ --exclude "*/*"
 aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/figure_cache/ data/derived/figure_cache/
 # the spindle sub-study checkpoint: the top-level sync above uses --exclude "*/*" and would skip it, and
 # scripts/95 needs it to write the SS3.8 verdict. Without it 95 reports "SPINDLE TEST NOT RUN".
 aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/v4a_work/ data/derived/v4a_work/
 aws s3 cp   s3://bdsp-opendata-credentialed/morgoth-slowing/manifest/report_manifest_v6.parquet data/manifest/
-# panel partitions (~90 MB) for the ON-100 / SAI-100 figures
+# SAI-100 panel partitions (~45 MB) for Figure 2, Figure S2 and Figure S6
 for p in segment_master segment_summary; do
   aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/$p/ data/derived/$p/ \
-      --exclude "*" --include "eeg_id=ON_*" --include "eeg_id=SB_*"
+      --exclude "*" --include "eeg_id=SB_*"
 done
-aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/segment_master/_done/ \
-    data/derived/segment_master/_done/ --exclude "*" --include "ON_*.done"
-# the six Figure 4/5 example recordings' deviation partitions (2.4 MB). scripts/63 reads per-region z and
+# the six Figure 3/4 example recordings' deviation partitions (2.4 MB). scripts/63 reads per-region z and
 # t_start_s from segment_deviation/ to choose WHICH 10-s window to plot; the whole-head cache does not carry
 # either, so without these the traces are drawn at a different offset.
 aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/segment_deviation_examples/ \
@@ -77,8 +74,8 @@ aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/segment_devi
 ```
 
 The first sync line above also brings down `sai100_panel.parquet` (19 KB): the de-identified SAI-100 expert
-votes and comparator predictions that **Figure 3** needs. Until 2026-08-27 that panel was read from the
-SCORE-AI study's Excel workbooks on one developer's Box mount, so Figure 3 was the one display item that
+votes and comparator predictions that **Figure 2** needs. Until 2026-08-27 that panel was read from the
+SCORE-AI study's Excel workbooks on one developer's Box mount, so the SAI-100 figure was the one display item that
 rebuilt on exactly one machine. `scripts/export_sai100_panel.py` regenerates the published table from those
 workbooks and asserts the de-identification (study pseudonyms only, integer rater ids, ages above 89 binned
 to 90); the workbooks themselves stay where they are, and the EEG signal is not redistributed.
@@ -94,7 +91,6 @@ access + a DUA — see [`DATA_SOURCE.md`](DATA_SOURCE.md)):
 export AWS_PROFILE=<your-bdsp-profile>   # a profile with read access to s3://bdsp-opendata-credentialed
                                          # (verify with: aws s3 ls s3://bdsp-opendata-credentialed/morgoth-slowing/)
 aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/derived/ data/derived/
-aws s3 sync s3://bdsp-opendata-credentialed/morgoth-slowing/panels/  data/derived/   # ON-100 panel inputs
 aws s3 cp   s3://bdsp-opendata-credentialed/morgoth-slowing/manifest/report_manifest_v6.parquet data/manifest/   # report-recording pairing (de-identified report text; DUA-governed, not committed)
 ```
 
@@ -110,25 +106,23 @@ Figures are assembled into the submission set by
 | Paper item | Producing script(s) | Key input (derived / proximal) | Output |
 |---|---|---|---|
 | **Figure 1** normative model | `76_keystone_growth_grid.py`, `77_topoplots_by_age.py` | `grid_norm.json`, `segment_deviation/` | `figures/growth_v2/{keystone_growth_grid,topo_rel_delta_by_age_stage}.png` |
-| **Figure 2** detection (gen + focal) | `54_single_model_train_eval.py`, `55_recording_model.py` | `single_model_segfeats.parquet` | `figures/story/{s0d_single_occasion_generalized,s0e_occasion_focal}.png` |
-| **Figure 3** SAI-100 external | `sandor100_external_validation.py` | `sai100_panel.parquet` + `segment_master/eeg_id=SB_*` | `figures/story/sandor100_slowing.png` |
-| **Figure 4** example focal | `62_example_reports_panel.py`, `63_example_eeg_traces.py` | `description_recording.parquet`, `data/manifest/report_manifest_v6.parquet`, source EDFs (S3) | `figures/story/s4_examples_eeg_focal.png` |
-| **Figure 5** example generalized | `62_example_reports_panel.py`, `63_example_eeg_traces.py` | `description_recording.parquet`, `data/manifest/report_manifest_v6.parquet`, source EDFs (S3) | `figures/story/s4_examples_eeg_generalized.png` |
-| **Figure 6** description contrast | `57_description_panels.py` | `description_recording.parquet`, `description_stage.parquet` | `figures/story/{s4_d2,s4_d5}.png` |
-| **Figure 7** sleep under-reporting | `fig6_sleep_naming.py` (stat: `95b_v4a_spindle_check.py`) | `description_stage.parquet`, `results/p6_sleep_underreporting.md` | `figures/growth_v2/v4a_wake_sleep.png` |
+| **Figure 2** SAI-100 external | `sandor100_external_validation.py` | `sai100_panel.parquet` + `segment_master/eeg_id=SB_*` | `figures/story/sandor100_slowing.png` |
+| **Figure 3** example focal | `62_example_reports_panel.py`, `63_example_eeg_traces.py` | `description_recording.parquet`, `data/manifest/report_manifest_v6.parquet`, source EDFs (S3) | `figures/story/s4_examples_eeg_focal.png` |
+| **Figure 4** example generalized | `62_example_reports_panel.py`, `63_example_eeg_traces.py` | `description_recording.parquet`, `data/manifest/report_manifest_v6.parquet`, source EDFs (S3) | `figures/story/s4_examples_eeg_generalized.png` |
+| **Figure 5** description contrast | `57_description_panels.py` | `description_recording.parquet`, `description_stage.parquet` | `figures/story/{s4_d2,s4_d5}.png` |
+| **Figure 6** sleep under-reporting | `fig6_sleep_naming.py` (stat: `95b_v4a_spindle_check.py`) | `description_stage.parquet`, `results/p6_sleep_underreporting.md` | `figures/growth_v2/v4a_wake_sleep.png` |
 | **Figure S1** architecture | `architecture_diagram.py` | — | `figures/story/architecture.png` |
-| **Figure S2** held-out centile calibration | `78_centile_calibration.py` | `grid_norm.json`, `figure_cache/wholehead_z.parquet`, `panel_v6_scores.parquet` | `figures/story/s9_centile_calibration.png`, `results/story/centile_calibration.md` |
-| **Figure S7** van Putten benchmark | `vanputten_panel_s7.py` | `occasion_features.parquet`, gate tables | `figures/figs/vanputten_panel_s7.png` |
+| **Figure S2** held-out centile calibration | `78_centile_calibration.py` | `grid_norm.json`, `figure_cache/wholehead_z.parquet`, `sai100_panel.parquet` + `segment_master/eeg_id=SB_*` | `figures/story/s9_centile_calibration.png`, `results/story/centile_calibration.md` |
+| **Figure S6** van Putten benchmark (SAI-100) | `vanputten_panel_s7.py` | `sai100_panel.parquet`, `segment_master/eeg_id=SB_*`, `figure_cache/segfeats_all.parquet` | `figures/figs/vanputten_panel_s7.png` |
 | **Figure S3** topoplot (TAR) | `77_topoplots_by_age.py` | `segment_deviation/` | `figures/growth_v2/topo_TAR_by_age_stage.png` |
 | **Figure S4** curve bank | `111_curve_bank_v6.py` | `grid_norm.json` | `figures/stage_curves/*__whole_head.png` |
 | **Figure S5** deviation field | `44_segment_deviation_summary.py` | `figure_cache/wholehead_z.parquet` | `figures/story/s2_segment_deviation.png` |
-| **Figure S6** localized focal | `49_occasion_allstage_localized.py` | `occasion_features.parquet` | `figures/story/s0_occasion_ours_v4_focal.png` |
-| **Figure S8** description panels (D1–D6) | `57_description_panels.py`, `58_description_words.py` | `description_recording.parquet` | `figures/story/s4_d{1,3,4,6}.png` |
-| **Figure S9** severity null | `109_severity_null_v6.py` | `occasion_features.parquet` | `figures/growth_v2/severity_recalibrated.png` |
-| **Figure S10** mild examples | `62_example_reports_panel.py`, `63_example_eeg_traces.py` | `description_recording.parquet`, `data/manifest/report_manifest_v6.parquet`, source EDFs (S3) | `figures/story/s4_examples_eeg_mild.png` |
+| **Figure S7** description panels (D1–D6) | `57_description_panels.py`, `58_description_words.py` | `description_recording.parquet` | `figures/story/s4_d{1,3,4,6}.png` |
+| **Figure S8** severity null | `109_severity_null_v6.py` | `channel_stage_features.parquet`, `report_ordinals.parquet` | `figures/growth_v2/severity_recalibrated.png` |
+| **Figure S9** mild examples | `62_example_reports_panel.py`, `63_example_eeg_traces.py` | `description_recording.parquet`, `data/manifest/report_manifest_v6.parquet`, source EDFs (S3) | `figures/story/s4_examples_eeg_mild.png` |
 | **Table 1** cohort | `table1_sap.py` | `labels_unified.parquet`, manifest | `results/table1.md` |
-| **Table S1** van Putten full-coverage | `recompute_vanputten_fullcov.py` | `occasion_features.parquet` | `results/vanputten_fullcoverage.md` |
-| **Table S2** human ceiling | `recompute_human_ceiling_v6.py` | ON-100 panel votes | `results/table5_human_ceiling.md` |
+| **Table S1** van Putten full-coverage | `recompute_vanputten_fullcov.py` | `segment_master/`, `segment_summary/` (cached as `_vp_per_recording.parquet`) | `results/vanputten_fullcoverage.md` |
+| **Table S2** human ceiling (SAI-100) | `recompute_human_ceiling_v6.py` | `sai100_panel.parquet` | `results/table5_human_ceiling.md` |
 | **Table S3** band (δ/θ/mixed) calibration | `band_calibration.py` | `description_recording.parquet` (`band_dtr`) | `results/story/band_calibration.md` |
 | **Table S4** example generated vs clinical report text | `62_example_reports_panel.py` | `description_recording.parquet`, `report_manifest_v6.parquet`, source EDFs (S3) | `results/story/s4_examples.md` |
 
@@ -137,11 +131,12 @@ Figures are assembled into the submission set by
 | Number (paper) | Script | Source artifact |
 |---|---|---|
 | Detection AUROC (focal 0.908 / gen 0.961) | `54`, `55` | `figure_cache/segfeats_all.parquet` + `focal_channel_feats.parquet` → `results/story/*` |
-| ON-100 experts-under-curve; human ceiling κ | `recompute_human_ceiling_v6.py` | ON-100 panel votes (`panels/`) |
+| SAI-100 experts-under-curve | `sandor100_external_validation.py`, `113_expert_standing.py` | `sai100_panel.parquet` |
+| Human ceiling κ (SAI-100) | `recompute_human_ceiling_v6.py` | `sai100_panel.parquet` |
 | Band δ-vs-θ AUROC 0.74 (vs 0.68 deviation); κ≈0.10 | `band_calibration.py` | `description_recording.parquet` |
 | Component concordance (side 56% / region 46% / band 52%) | `58_description_words.py` | `description_recording.parquet` + report labels |
 | Sleep under-reporting naming rates; spindle-verified AUROC | `95b_v4a_spindle_check.py` | `description_stage.parquet` + source EDFs |
-| Severity null (ρ≈0.05; 168-combination sweep) | `109_severity_null_v6.py` | `occasion_features.parquet` |
+| Severity null (ρ≈0.05; 168-combination sweep) | `109_severity_null_v6.py` | `channel_stage_features.parquet` |
 | Slow-frequency null (ρ = 0.13 all-seg, 0.04 abnormal-only) | `81_slow_peak_frequency.py` | `report_manifest_v6.parquet` + source EDFs (S3) |
 
 ### Known issue: `scripts/95b`'s spindle checkpoint GROWS, so §3.8's numbers move with it
@@ -215,12 +210,6 @@ Morgoth-dependent panel step. Steps needing R (`115`, `76`) are marked `[R]`. `s
 multi-host S3 job, not a laptop run; the runner prints the fleet command and, if `segment_master/` is present
 locally, continues from `features`.
 
-## Known reproducibility note
-
-`results/story/s0c_morgoth_free.md` (the in-domain focal/generalized trajectory in dashboard block 2b) is a
-hand-authored summary of the design search, not a script-generated artifact. Everything else is produced by
-the stages above.
-
 ### Artifacts in `data/derived/` that nothing reads
 
 Three files sit in the derived tree and are **not inputs to anything the paper reports**. They are named
@@ -234,4 +223,4 @@ which is the correct thing to suspect if you only see the file:
 | `config.example.yaml: norms.cross_fit: true` | a flag for out-of-fold z on normals | Stale. Nothing reads `cross_fit`. Held-out scoring is done the way §3.2 describes: the norms are fitted on a seeded 3,000-recording sample and evaluated on the 7,216-recording complement (`scripts/78_centile_calibration.py`). |
 
 The `moe` panel (1,761 recordings in the v5 manifest) is likewise carried through the fleet but contributes
-to no reported quantity; the expert-panel results are ON-100 and SAI-100 only.
+to no reported quantity; the expert-panel results are SAI-100 only.

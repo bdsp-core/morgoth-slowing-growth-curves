@@ -11,6 +11,6 @@
   },
   "n_abnormal": 14294,
   "n_clean_normal": 9919,
-  "panels": "columns present (panel/panel_set/role); OccasionNoise+MoE EEGs appended by scripts/127",
+  "panels": "columns present (panel/panel_set/role); MoE EEGs appended by scripts/127",
   "sha256": "ca2f28f4fd664fb8c4718a83ba861fdd79a97656554ac538238e98ef0d9c55a5"
 }

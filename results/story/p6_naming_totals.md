@@ -1,4 +1,4 @@
-# Figure 7 denominators (where LENS finds the slowing visible)
+# Figure 6 denominators (where LENS finds the slowing visible)
 
 One cleanly paired recording per patient. Groups are exclusive and exhaust the classified set.
 

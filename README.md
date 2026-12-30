@@ -35,7 +35,7 @@ against clinical EEG reports and the human inter-rater ceiling. Part of the [bds
   supervised score on `z` to detection benchmarks and forbids it from descriptive or blind-spot claims.
 - **GATE (Morgoth foundation model): the reference detector.** Presence of pathological slowing, focal vs
   generalized, per 15-s segment pooled to the recording. It is the benchmark LENS's detector is measured
-  against (and beats on generalized slowing on ON-100, trails on SAI-100), not a component of LENS.
+  against (on the SAI-100 panel it scores higher than LENS's detector on both axes), not a component of LENS.
   It cannot support any claim about seeing what experts miss: it is trained on their calls.
 - **Governance:** every reportable clause is ALLOWED / PROVISIONAL / FORBIDDEN in
   [docs/claims_table.md](docs/claims_table.md). Severity adjectives and ACNS frequency words are FORBIDDEN
@@ -65,10 +65,10 @@ for provenance, never an input to the run).
 ## The frozen run manifest
 
 `data/manifest/report_manifest_v6.parquet` — the KNOWN-GOOD EEG list the clean-room run ingests:
-**≥27,524 EEGs** (cohort + expansion + backfill + OccasionNoise/MoE panels), report labels + de-identified
+**27,424 EEGs** (cohort + expansion + backfill + the MoE panel), report labels + de-identified
 text + S3 routing. Built by `scripts/{120,88,121,124,125,126,127}`, then **pre-flight resolved**
 (`scripts/129`) so every BIDS row provably maps to one real EDF, with unresolvable rows drop-and-replaced
-(`scripts/130`, N held). Earlier drafts: v3 (14,957, cohort+backfill), v5 (27,524, +panels). Coverage:
+(`scripts/130`, N held). Earlier drafts: v3 (14,957, cohort+backfill), v5 (27,424, +MoE panel). Coverage:
 [docs/coverage_report.md](docs/coverage_report.md). The analysis cohort after inclusion is **25,536
 recordings / 21,757 patients** ([results/table1.md](results/table1.md)).
 
@@ -100,7 +100,7 @@ Nothing in `results/` is computed from the legacy `bdsp_id`-keyed tables any mor
 executed rather than asserted: `PYTHONPATH=src python3 scripts/certify_reproducibility.py` checks that every
 declared display item has a producer and an output, that every producer is in the runner, that every number
 the manuscript quotes appears in `results/`, and that the committed results match what the producers emit;
-`scripts/verify_fresh_install.sh` re-runs all 22 stage-4 producers with only what git + S3 provide and
+`scripts/verify_fresh_install.sh` re-runs all 25 stage-4 producers with only what git + S3 provide and
 diffs the output — **every display item, with no exceptions**, since the de-identified SAI-100 panel Figure 3
 needs is now published to the credentialed prefix (`scripts/export_sai100_panel.py`).
 

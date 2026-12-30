@@ -12,7 +12,7 @@ SCORE_AI = "#2c7fb8"     # SCORE-AI (blue)
 
 # --- reference operating points ---
 EXPERTS = "#8c8c8c"      # individual expert points (grey)
-VANPUTTEN = "#8c510a"    # van Putten qEEG indices (dark ochre). NOT grey: in Figure S7 the index
+VANPUTTEN = "#8c510a"    # van Putten qEEG indices (dark ochre). NOT grey: in Figure S6 the index
                          # curve and the expert operating points shared one axes and one grey, so the
                          # method and the humans were indistinguishable inside the same panel.
 
@@ -41,7 +41,7 @@ def stage_colors(stages=STAGE_ORDER):
 # --- one hue, one concept ------------------------------------------------------------------------------
 # The figure review found red carrying eight meanings across the set and blue nearly as many: red was
 # "left hemisphere" in one panel, "report slowing" in the next, "delta band" in a third and "anterior" in a
-# fourth, so a reader who learned the encoding from Figure 6 misread Figure 7. The fix is not a nicer
+# fourth, so a reader who learned the encoding from Figure 5 misread Figure 6. The fix is not a nicer
 # palette, it is a REGISTRY: every concept that gets a colour anywhere gets it here, once, and the families
 # below never share a hue.
 #
@@ -105,7 +105,7 @@ PANEL_PT = 10          # panel letters: one size, everywhere
 TITLE_PT = 9.5
 LABEL_PT = 8.5
 TICK_PT = 7.5
-LEGEND_PT = 7.0        # Elsevier's 7 pt floor applies at PRINTED size; at 6.5 the Figure S7 legend printed
+LEGEND_PT = 7.0        # Elsevier's 7 pt floor applies at PRINTED size; at 6.5 the Figure S6 legend printed
                        # at 6.84 pt. The ROC figures print at ~1.0-1.1x, so 7.0 authored clears it.
 
 

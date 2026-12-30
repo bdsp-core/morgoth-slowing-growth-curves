@@ -35,7 +35,7 @@ def snapshot():
     ids = [l.split("eeg_id=")[-1].rstrip("/") for l in wg if "eeg_id=" in l]
     src = {"cohort": 0, "MoE": 0, "ON": 0}
     for i in ids:
-        src["MoE" if i.startswith("MOE_") else "ON" if i.startswith("ON_") else "cohort"] += 1
+        src["MoE" if i.startswith("MOE_") else "cohort"] += 1
     # failure reasons from _status bodies (cheap: just count files, sample a few reasons)
     return {"done_real": len(ids), "done_markers": len(done), "status": len(status),
             "src": src, "workers": len(workers()), "t": time.time()}

@@ -63,7 +63,7 @@ per-segment whole-recording data from either.
 (rec×region×stage agg), `cohort_channel_stage.parquet` (cohort slice of channel_stage),
 `description_descriptors.parquet`, `adjusted_z.parquet`, `growth_curves.parquet`,
 `stage_curves.parquet`, `scores_v2.parquet`, `discrimination.parquet`, the v4a_* set, the
-gen_* set, `fractional_age.parquet`, `bsi_features.parquet`, `occasion_*`, `report_*`.
+gen_* set, `fractional_age.parquet`, `bsi_features.parquet`, `report_*`.
 
 ## 4. LEGACY / redundant
 

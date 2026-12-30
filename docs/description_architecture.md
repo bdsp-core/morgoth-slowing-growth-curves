@@ -13,7 +13,7 @@ drifting.
 
 | stage | question | who answers it | why |
 |---|---|---|---|
-| **Gate** | Is there slowing? Is it focal or generalized? | **Morgoth** | Topography and morphology. On the 18-expert OccasionNoise panel (canonical Figure-2 eval) Morgoth reaches AUROC 0.908 focal / 0.853 generalized against the expert majority; our Morgoth-free deviation detector reaches 0.923 focal / 0.946 generalized — but *cannot* separate exclusively-focal from generalized (0.477, chance), because global slowing amount runs backwards for focality (AUROC 0.183). |
+| **Gate** | Is there slowing? Is it focal or generalized? | **Morgoth** | Topography and morphology. On the SAI-100 expert panel (Figure 2) Morgoth reaches AUROC 0.976 focal / 0.951 generalized against the expert majority; our Morgoth-free deviation detector reaches 0.930 focal / 0.908 generalized — but *cannot* separate exclusively-focal from generalized (0.477, chance), because global slowing amount runs backwards for focality (AUROC 0.183). |
 | **Describe** | Where, how much, in which band, how often, how persistent, in which stage? | **the deviation field** | These are *measurements*, not classifications. None of them needs a label. |
 
 **The rule (already in Methods §2.7b):** a quantity trained to predict the expert's call may never be used to
@@ -202,7 +202,7 @@ We validate in this order, and we say which is which.
    descriptor across a recording's own stages; behaviour on clinician-normals (a descriptor must be
    unremarkable in normals by construction).
 2. **Construct validity.** Dose-response across report strata (done: z rises −0.11 → +0.43 → +1.49).
-   Conspicuity: our score tracks the *proportion of 18 experts who saw the slowing* at ρ = 0.66.
+   Conspicuity: our score tracks the *proportion of SAI-100 readers who saw the slowing* at ρ = 0.76 focal / 0.70 generalized.
 3. **Concordance with the reader's language, referenced to the human ceiling.** Never "accuracy".
 
 **Band.** Two electroencephalographers who both call slowing agree on its band 54% of the time (focal) and

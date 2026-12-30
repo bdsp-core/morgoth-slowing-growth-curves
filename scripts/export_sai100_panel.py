@@ -1,6 +1,6 @@
 """Export the SAI-100 panel to ONE de-identified, publishable table.
 
-Why this exists. Figure 3 -- the paper's second external validation, including the negative result -- was
+Why this exists. Figure 2 -- the paper's external validation, including the negative result -- was
 the only display item that could not be rebuilt from git + S3: it read the SCORE-AI validation study's Excel
 workbooks straight off one developer's Box mount, so it reproduced on exactly one machine. The EEG signal is
 DUA-governed and stays where it is; the small derived table of expert votes and comparator predictions is

@@ -32,6 +32,7 @@ scikit-learn==1.8.0
 scipy==1.17.1
 seaborn==0.13.2
 statsmodels==0.14.6
+tabulate==0.10.0
 
 # Not pip-installable -- pin these by hand:
 #   R 4.5.2  with  gamlss 5.5.0     (scripts/gamlss_fit.R, scripts/gamlss_norm_grid.R, scripts/76, scripts/115)

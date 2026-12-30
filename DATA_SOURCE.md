@@ -12,8 +12,8 @@ artifacts committed in-repo.
 | **Source EEG recordings** (continuous, BIDS) | `s3://bdsp-opendata-repository/EEG/bids/` — the published **BDSP EEG** dataset | credentialed access via bdsp.io; paths resolve from `source_subject_dir` / `resolved_path` in the report manifest (below). Example: `s3:bdsp-opendata-repository/EEG/bids/S0001/sub-S0001111192519/` |
 | **De-identified clinical reports** | committed: `data/manifest/report_manifest_v6.parquet` (one row per recording: `eeg_id`, `report_impression`, `report_text`, `resolved_path`, structured labels) | in this repo. Report free text is **de-identified** (surrogate `S####…` IDs, shifted dates) per BDSP policy — DUA-governed, not PHI |
 
-Cohort: **27,524 recordings / 23,543 patients** in the report manifest; the analysed clean-paired
-report cohort and the ON-100 / SAI-100 evaluation sets are described in the manuscript (§2). The committed
+Cohort: **27,424 recordings / 23,443 patients** in the report manifest; the analysed clean-paired
+report cohort and the SAI-100 evaluation set are described in the manuscript (§2). The committed
 [`data/raw/manifest.csv`](data/raw/manifest.csv) lists all **25,008 source EDFs** (`eeg_id`, `patient_id`,
 `bids_task`, `s3_uri`) — the raw data itself is **not** bundled; fetch it from the S3 URIs (credentialed).
 
@@ -23,9 +23,9 @@ report cohort and the ON-100 / SAI-100 evaluation sets are described in the manu
 
 | prefix | contents | size |
 |---|---|---|
-| `derived/` | the reproduce cache: `segment_master/` (per-segment × per-channel band powers, hive-partitioned by `eeg_id`), `segment_deviation/` (per-segment age/stage-matched z field), `description_recording.parquet` + `description_stage.parquet`, `single_model_segfeats.parquet`, `occasion_*.parquet`, `grid_norm.json` (GAMLSS norm grids), gate tables | 67.1 GiB (164,735 objects, verified 2026-09-11) |
+| `derived/` | the reproduce cache: `segment_master/` (per-segment × per-channel band powers, hive-partitioned by `eeg_id`), `segment_deviation/` (per-segment age/stage-matched z field), `description_recording.parquet` + `description_stage.parquet`, `single_model_segfeats.parquet`, `grid_norm.json` (GAMLSS norm grids), gate tables | 67.1 GiB (164,735 objects, verified 2026-09-11) |
 | `derived/figure_cache/` | Three distillations that let the figure loop reproduce every result without the 71 GB of partitioned tables: `wholehead_z.parquet` (whole-head deviation z per segment), `segfeats_all.parquet` (per-segment model features, all recordings), `focal_channel_feats.parquet` (per-recording segment × channel focality). Verified bit-identical to a full install | 458 MiB |
-| `panels/` | ON-100 expert-panel inputs / votes | 2.4 GiB (1,861 objects) |
+| `panels/` | MoE expert-panel event clips (carried through the fleet; no reported quantity uses them) | 1,761 objects |
 | `manifest_build/` | manifest-construction lineage: `report_manifest_v1–v5` + backfill (scripts 121–130 build v6 from these) and the raw report-findings CSVs. Regenerable; kept for provenance, out of git | 147 MiB (13 objects) |
 
 Locally these mirror `data/derived/` (git-ignored; pull with `aws s3 sync`, see `REPRODUCE.md`).

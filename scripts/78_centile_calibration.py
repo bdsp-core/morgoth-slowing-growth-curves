@@ -9,8 +9,11 @@ Two reference sets, neither used to fit the curves:
 
   internal  clean-normal recordings NOT in the seeded 3,000-recording sample that scripts/115 fits the norms
             on. The sample is drawn with a fixed seed, so the complement is recoverable exactly.
-  external  ON-100 panel recordings the expert majority called neither focally nor generally slow — a
-            different institution set entirely, and labelled by expert consensus rather than by report.
+  external  SAI-100 panel recordings the expert majority called neither focally nor generally slow — a
+            different set of institutions and countries entirely, labelled by expert consensus rather than by
+            report. Their deviation z is computed here from the published segment_master partitions with
+            scripts/43's own scorer and the published panel ages (ages above 89 binned to 90), exactly as the
+            main cohort's deviation field is built.
 
 The predicted centile of an observation is Phi(z), because scripts/43 maps each value through its own cell's
 BCT (or log-age normal) CDF and then through the standard-normal quantile function. So a calibrated model
@@ -66,10 +69,62 @@ def reference_sets() -> tuple[pd.DataFrame, pd.DataFrame]:
     internal = lab[(lab.clean_normal == True) & (lab.clean_pair == True) & lab.age.notna()   # noqa: E712
                    & ~lab.eeg_id.isin(used)][["eeg_id", "patient_id"]].copy()
 
-    panel = pd.read_parquet("data/derived/panel_v6_scores.parquet")
-    neg = panel[(panel.FN_maj == 0) & (panel.GN_maj == 0)][["eeg_id"]].copy()
-    neg["patient_id"] = neg.eeg_id                       # one recording per patient in the panel
-    return internal, neg
+    return internal, sai100_negatives()
+
+
+SAI_PANEL = Path("data/derived/sai100_panel.parquet")
+_EXTRA: dict[str, pd.DataFrame] = {}          # eeg_id -> per-segment whole-head z, computed here (not cached)
+
+
+def sai100_negatives() -> pd.DataFrame:
+    """SAI-100 recordings the expert majority (mean vote >= 0.5, recomputed from the individual expert columns
+    as in the SAI-100 detection figure) calls neither focally nor generally slow; whole-head z computed with
+    scripts/43's scorer."""
+    import importlib.util
+    d = pd.read_parquet(SAI_PANEL)
+    d["key"] = d.file_name.astype(str).str.strip()
+    slow = pd.Series(False, index=d.key.unique())
+    for axis in ("focal", "generalized"):
+        a = d[d.axis == axis].set_index("key")
+        w = a[[c for c in a.columns if c.startswith("expert_")]].apply(pd.to_numeric, errors="coerce")
+        slow = slow | (w.mean(axis=1) >= 0.5).reindex(slow.index).fillna(False)
+    age = d.drop_duplicates("key").set_index("key").age_years.astype(float)
+    m43 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m43", "scripts/43_segment_deviation.py"))
+    importlib.util.spec_from_file_location("m43", "scripts/43_segment_deviation.py").loader.exec_module(m43)
+    m43._init()
+    rows = []
+    for key in slow.index[~slow.values]:
+        eid = f"SB_{int(key[2:]):03d}"
+        z = _wholehead_z(m43, eid, float(age.get(key, np.nan)))
+        if z is not None:
+            _EXTRA[eid] = z
+            rows.append({"eeg_id": eid, "patient_id": eid})     # one recording per patient in the panel
+    return pd.DataFrame(rows, columns=["eeg_id", "patient_id"])
+
+
+def _wholehead_z(m43, eid: str, age: float) -> pd.DataFrame | None:
+    """scripts/43._one restricted to the whole-head cells this figure uses, returned instead of written."""
+    f = Path(m43.SM) / f"eeg_id={eid}" / "part.parquet"
+    if not f.exists() or not np.isfinite(age):
+        return None
+    feats = sorted({ft for _, ft, _ in CELLS})
+    d = pd.read_parquet(f, columns=["segment", "stage", "artifact_flag"] + feats)
+    d = d[~d.artifact_flag.astype(bool)]
+    if d.empty:
+        return None
+    seg = d.groupby("segment", observed=True).agg(stage=("stage", "first"))
+    agg = d.groupby("segment", observed=True)[feats].mean().reindex(seg.index)
+    stages = seg.stage.values.astype(object)
+    out = pd.DataFrame({"segment": seg.index.values, "stage": stages})
+    for ft in feats:
+        z = np.full(len(seg), np.nan)
+        for st in pd.unique(stages):
+            key = (st, "whole_head", ft)
+            if key in m43.NORM:
+                msk = stages == st
+                z[msk] = m43.z_of(m43.NORM[key], age, agg[ft].values[msk])
+        out[f"z__whole_head__{ft}"] = z.astype(np.float32)
+    return out
 
 
 CACHE = Path("data/derived/figure_cache/wholehead_z.parquet")
@@ -100,7 +155,9 @@ def load_cdf(ids: pd.DataFrame, n_rec: int | None, n_seg: int) -> pd.DataFrame:
     cache = _cache(cols)
     out = []
     for eeg_id, pid in zip(ids.eeg_id, ids.patient_id):
-        if cache is not None:
+        if str(eeg_id) in _EXTRA:
+            d = _EXTRA[str(eeg_id)][["segment", "stage"] + cols]
+        elif cache is not None:
             d = cache.get(str(eeg_id))
             if d is None:
                 continue
@@ -134,13 +191,13 @@ def observed(d: pd.DataFrame) -> np.ndarray:
     return np.array([(c < p / 100.0).mean() for p in NOMINAL]) * 100.0
 
 
-def boot_band(d: pd.DataFrame, n_boot: int) -> tuple[np.ndarray, np.ndarray]:
+def boot_band(d: pd.DataFrame, n_boot: int, rng: np.random.Generator = RNG) -> tuple[np.ndarray, np.ndarray]:
     """Patient-clustered bootstrap percentile band for the observed curve."""
     pats = d.patient_id.unique()
     by = {p: g.cdf.values for p, g in d.groupby("patient_id")}
     reps = []
     for _ in range(n_boot):
-        pick = RNG.choice(pats, len(pats), replace=True)
+        pick = rng.choice(pats, len(pats), replace=True)
         c = np.concatenate([by[p] for p in pick])
         reps.append(np.array([(c < p / 100.0).mean() for p in NOMINAL]) * 100.0)
     reps = np.vstack(reps)
@@ -157,14 +214,18 @@ def main() -> None:
 
     arms = {}
     arms["internal held-out normals"] = load_cdf(internal_ids, N_REC_INTERNAL, N_SEG_PER_REC)
-    arms["external no-slowing (ON-100)"] = load_cdf(external_ids, None, N_SEG_PER_REC)
+    arms["external no-slowing (SAI-100)"] = load_cdf(external_ids, None, N_SEG_PER_REC)
     for k, v in arms.items():
         print(f"  {k}: {len(v):,} observations, {v.patient_id.nunique():,} patients")
 
     # Orange is LENS's colour in six figures; these are cohorts, not methods. Two neutral-family tones,
     # separated by marker as well as hue so the pair survives greyscale.
     style = {"internal held-out normals": dict(color="#1b6ca8", marker="o"),
-             "external no-slowing (ON-100)": dict(color="#5e3c99", marker="s")}
+             "external no-slowing (SAI-100)": dict(color="#5e3c99", marker="s")}
+
+    # One seeded stream PER ARM, so changing or dropping one reference set cannot move another arm's
+    # bootstrap intervals (they used to share RNG, so the internal CIs depended on the external arm).
+    rngs = {arm: np.random.default_rng(i) for i, arm in enumerate(arms)}
 
     ncol, nrow = len(CELLS), len(STAGES)
     # 2.15 in per row made a 7.0 x 10.8 in figure -- aspect 0.65, so a journal scales it to ~148 mm wide
@@ -182,7 +243,7 @@ def main() -> None:
                 if len(sub) < 200 or sub.patient_id.nunique() < 10:
                     continue
                 obs = observed(sub)
-                lo, hi = boot_band(sub, N_BOOT)
+                lo, hi = boot_band(sub, N_BOOT, rngs[arm])
                 st = style[arm]
                 ax.fill_between(NOMINAL, lo, hi, color=st["color"], alpha=0.18, lw=0, zorder=2)
                 ax.plot(NOMINAL, obs, color=st["color"], marker=st["marker"], ms=3.4, lw=1.5,

@@ -77,34 +77,11 @@ SECTIONS = [
     (
         "2", "Detection — a normative-deviation model vs experts vs Morgoth",
         "Does the deviation field DETECT slowing? We build a Morgoth-FREE classifier on it, train it ONLY on "
-        "the single-scored REPORT data (never the panel), and test on the OccasionNoise expert panel — a clean "
-        "slowing-vs-normal set. Focal and generalized are two independent axes, scored against the panel "
-        "majority with each of the 18 experts as an operating point vs the leave-one-out consensus of the "
-        "others. Headline = % of experts under our curve.",
+        "the single-scored REPORT data (never the panel), and test on the SAI-100 expert panel (Sandor_100). "
+        "Focal and generalized are two independent axes, scored against the panel majority with each expert "
+        "as an operating point vs the leave-one-out consensus of the others. Headline = % of experts under our curve.",
         [
-            ("2a. One report-trained model vs 18 experts vs Morgoth (OccasionNoise)",
-             "A single segment-level model (two heads) trained ONLY on report data — patient-stratified split "
-             "balanced over lifespan × focal/gen/both/control, ~16k recordings — applied UNCHANGED to the "
-             "panel (recording-level bootstrap 95% CIs). GENERALIZED (pooled segment amount z, s0d): AUROC "
-             "0.946 [0.887–0.990], 78% of experts under ROC — clearly beating Morgoth (0.853 [0.750–0.934], "
-             "11% under). FOCAL (de-confounded, combined region + finer per-channel, s0e): AUROC 0.921 "
-             "[0.824–0.988], 71% of experts under — now clearly beating Morgoth (0.908 [0.828–0.974], 41%). "
-             "De-confounding the focal target (focal vs normal + generalized-only) lifted focal from 47% to "
-             "71% experts under. Trained on NOISY report labels, it "
-             "generalizes to the CLEAN expert consensus far better than its own report-test number (~0.73) "
-             "implies. Left = generalized, right = focal. (scripts/53, 54, 55)",
-             [STY / "s0d_single_occasion_generalized.png", STY / "s0e_occasion_focal.png"],
-             [RES / "s0d_single_model.md", RES / "s0e_recording_model.md"]),
-            ("2b. Why the two axes need different read-outs",
-             "Focal slowing is a SPATIAL problem — amount of slowing cannot separate focal from generalized, "
-             "so the focal head LOCALIZES: per-region deviation z → peak-region z, focality (peak − median "
-             "region), asymmetry z, spatial stability, aggregated over the recording. Generalized slowing is "
-             "DIFFUSE — a pooled segment amount score captures it. The table traces the design search that "
-             "established this (stage-matching unlocks the sleep stages; localization is what cracks focal). "
-             "Those are IN-DOMAIN cross-validated numbers on the panel itself — an optimistic upper bound "
-             "(focal up to 53%, generalized up to 78% of experts under); the honest external number is §2a.",
-             [STY / "s0_occasion_ours_v4_focal.png"], [RES / "s0c_morgoth_free.md"]),
-            ("2c. Benchmark against the published qEEG literature (van Putten lineage)",
+            ("2a. Benchmark against the published qEEG literature (van Putten lineage)",
              "How far does the learned / normative approach exceed the established quantitative-EEG indices? "
              "We recomputed the van Putten family — Brain Symmetry Index and its revised pairwise form, the "
              "diffuse-slowing index Q_SLOWING, DAR, DTABR = (δ+θ)/(α+β), asymmetry Q_ASYM, SEF95 — faithfully "
@@ -115,12 +92,12 @@ SECTIONS = [
              "ratios on our normative curves genuinely improves them (Q_SLOWING/DAR/DTABR/SEF95 +0.03 to "
              "+0.05) while age-conditioning the ASYMMETRY indices does not (symmetry is age-invariant) — a "
              "clean positive control for the normative framework; (ii) even age-conditioned, the classical "
-             "indices trail the learned representation, and our Morgoth-free deviation model (§2a) sits well "
+             "indices trail the learned representation, and our Morgoth-free deviation model (§2b) sits well "
              "above this ceiling too. (scripts/recompute_vanputten_fullcov.py)",
              [Path("results/figs/vanputten_comparison.png")], []),
-            ("2d. External validation — Sandor_100 vs SCORE-AI, Morgoth, and experts (main-text figure)",
+            ("2b. External validation — Sandor_100 vs SCORE-AI, Morgoth, and experts (main-text figure)",
              "The whole pipeline run UNCHANGED on a fully independent 100-EEG benchmark (EMU scalp EEG; no "
-             "overlap with training or the OccasionNoise panel) — feature extraction, Morgoth ss_hm_1 sleep "
+             "overlap with training) — feature extraction, Morgoth ss_hm_1 sleep "
              "staging, age+stage-matched deviation, and the report-trained detectors — scored 98/100 and "
              "compared against SCORE-AI, the Morgoth gate, and the 14 individual experts. GROUND-TRUTH NOTE: "
              "the derived focal workbook's 'majority' column is the epileptiform consensus, not slowing (disagrees with the expert slowing vote on "
@@ -208,7 +185,7 @@ SECTIONS = [
              "PHI). The EEG is the strongest-slowing 15 s in the dominant stage; EDFs pulled from S3. "
              "(scripts/62 + 63). scripts/62 also writes the example set (results/story/s4_examples.parquet) that "
              "scripts/63 renders; its compact text-only panel (s4_examples_panel.png) is an internal check, not "
-             "a submission figure (superseded by the actual-EEG Figure 4).",
+             "a submission figure (superseded by the actual-EEG Figures 3-4).",
              [STY / "s4_examples_eeg_panel.png"], [RES / "s4_examples.md"]),
         ],
     ),
@@ -312,8 +289,8 @@ h4{{margin:6px 0}} pre{{background:#0b0d0f;padding:10px;border-radius:6px}}
 <div class="wrap">
 <h1>EEG slowing — a normative-deviation model, benchmarked against experts and Morgoth</h1>
 <p class="sub">Foundation → detection → description: growth curves give every segment a stage/age-matched
-deviation z; a Morgoth-free model on that field, trained only on report data, beats the expert panel and
-Morgoth on OccasionNoise; and the same field is read OUT into a validated clinical description.
+deviation z; a Morgoth-free model on that field, trained only on report data, is benchmarked against the SAI-100 expert panel,
+SCORE-AI and Morgoth; and the same field is read OUT into a validated clinical description.
 Commit {commit} · {n_seg:,} recordings · generated {time.strftime('%Y-%m-%d %H:%M')}</p>
 {t1_html}
 {''.join(parts)}

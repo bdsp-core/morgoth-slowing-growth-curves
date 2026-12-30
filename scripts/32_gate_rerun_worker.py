@@ -256,7 +256,7 @@ def process_one(eid, meta, heads, work):
         ep = meta["source_edf"]                       # PINNED. No re-resolution: the file that was used.
         stype = str(meta.get("src_type", "bids") or "bids")
         if stype in ("edf_direct", "mat_v73"):
-            # PANEL case (OccasionNoise .edf / MoE .mat). source_edf is a path RELATIVE to PANEL_ROOT, not
+            # PANEL case (direct panel .edf / MoE .mat). source_edf is a path RELATIVE to PANEL_ROOT, not
             # an s3: object -- the same branch scripts/31 uses. Without this, panels fail "directory not
             # found" (rclone reads the relative path as a local file). MBW wants ALL cases, panels included.
             from morgoth_slowing.io import panels
@@ -265,7 +265,7 @@ def process_one(eid, meta, heads, work):
                 return "nopanelfile"
             src_sha = _sha256(local)
             if stype == "edf_direct":
-                data, chs, fs, _, _ = panels.read_occasion_edf(str(local))
+                data, chs, fs, _, _ = panels.read_panel_edf(str(local))
             else:
                 data, chs, fs = panels.read_moe_mat(str(local))
         else:

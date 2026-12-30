@@ -5,8 +5,8 @@ _datetime, none joinable to the S0001 segment/feature tables) and dropped its ee
 scripts/95 and scripts/120. The manifest (report_manifest_v6.parquet) carries the correct S0001/S0002 patient
 ids + eeg_datetime + every report-derived label, so we regenerate labels_unified from it.
 
-SCOPE (MBW, 2026-07-19): the MAIN clinical cohort only — `panel_set == 'none'` — which EXCLUDES the MoE and
-OccasionNoise panels. SB100/SAI-100 is external validation with expert-vote labels (its own pipeline) and is
+SCOPE (MBW, 2026-07-19): the MAIN clinical cohort only — `panel_set == 'none'` — which EXCLUDES the MoE
+panel. SB100/SAI-100 is external validation with expert-vote labels (its own pipeline) and is
 correctly not here. One row per recording; bdsp_id == patient_id (convention A); eeg_datetime distinguishes a
 patient's recordings. gen_class is derived exactly as fleet_analysis_adapter does (coarse; the SAP-faithful
 pathologic/physiologic split lives in recording_labels_sap.parquet).
@@ -27,7 +27,7 @@ LABEL_COLS = ["is_normal", "is_abnormal", "has_focal_slow", "has_gen_slow", "cle
 
 def main():
     man = pd.read_parquet(MAN)
-    main = man[man.panel_set == "none"].copy()                       # main cohort only (no MoE / OccasionNoise)
+    main = man[man.panel_set == "none"].copy()                       # main cohort only (no MoE panel)
     # AGE: the manifest's own `age` is a WHOLE NUMBER of years and partly wrong (median 0.31 y off vs the
     # authoritative table, >1 y for 4.3% of recordings, up to 14 y). metadata/ages_v6.parquet is the
     # OMOP-derived source of record, and copying the manifest column here is what made labels_unified 100%

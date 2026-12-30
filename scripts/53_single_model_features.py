@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """ONE Morgoth-free model — step 1: cohort, patient-stratified split, per-segment features.
 
-Trains on the SINGLE-SCORED report data; MoE and OccasionNoise are held-out EXTERNAL test sets (never seen in
-training). The model is segment-level: each 15 s segment -> stage-matched deviation features (same norm,
+Trains on the SINGLE-SCORED report data; MoE clips are a held-out test set (never seen in training). The
+external SAI-100 panel is featurized separately, in scripts/sandor100_external_validation.py. The model is segment-level: each 15 s segment -> stage-matched deviation features (same norm,
 grid_norm.json / grid_anorm.json, used everywhere). Two heads (focal, generalized).
 
   amount (generalized): whole-head deviation z per feature (stage+age matched)
@@ -21,14 +21,14 @@ import importlib.util, os
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, pandas as pd
 
-m49 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m49", "scripts/49_occasion_allstage_localized.py"))
-importlib.util.spec_from_file_location("m49", "scripts/49_occasion_allstage_localized.py").loader.exec_module(m49)
+shared = importlib.util.module_from_spec(importlib.util.spec_from_file_location("shared", "scripts/lens_shared.py"))
+importlib.util.spec_from_file_location("shared", "scripts/lens_shared.py").loader.exec_module(shared)
 m45 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m45", "scripts/45_moe_section0.py"))
 importlib.util.spec_from_file_location("m45", "scripts/45_moe_section0.py").loader.exec_module(m45)
-m43 = m49.m43
+m43 = shared.m43
 SM = "data/derived/segment_master"
-FEATS = m49.FEATS; FOC_F = m49.FOC_F; LOC_REGIONS = m49.LOC_REGIONS; REG_CH = m49.REG_CH; PAIRS = m49.PAIRS
-NORM = m49.NORM; ANORM = m49.ANORM
+FEATS = shared.FEATS; FOC_F = shared.FOC_F; LOC_REGIONS = shared.LOC_REGIONS; REG_CH = shared.REG_CH; PAIRS = shared.PAIRS
+NORM = shared.NORM; ANORM = shared.ANORM
 SEG_CAP = int(os.environ.get("SEG_CAP", "80"))
 N_TRAIN = int(os.environ.get("N_TRAIN", "6000")); N_TEST = int(os.environ.get("N_TEST", "3000"))
 AMT = [f"amt_{ft}" for ft in FEATS]
@@ -136,7 +136,7 @@ def seg_feats(eid, age):
 def report_cohort():
     lab = pd.read_parquet("data/derived/recording_labels_sap.parquet").drop_duplicates("eeg_id")
     d = lab[(lab.clean_pair == True) & lab.age.notna() & lab.patient_id.notna() &  # noqa: E712
-            (~lab.eeg_id.astype(str).str.startswith(("MOE_", "ON_")))].copy()
+            (~lab.eeg_id.astype(str).str.startswith("MOE_"))].copy()
     d = d[[os.path.exists(f"{SM}/eeg_id={i}") for i in d.eeg_id]]
     foc = d.slowing_focal.fillna(False).astype(bool); gen = d.slowing_gen_pathologic.fillna(False).astype(bool)
     cn = d.clean_normal.fillna(False).astype(bool)
@@ -169,18 +169,14 @@ def main():
     print(f"report cohort: {len(rep):,} recordings | train {int((rep.split=='train').sum()):,} "
           f"test {int((rep.split=='test').sum()):,}", flush=True)
     print("  class x split:\n", pd.crosstab(rep.cls, rep.split), flush=True)
-    # external test sets
+    # held-out MoE clips (not part of the manuscript)
     onlab = pd.read_parquet("data/derived/recording_labels_sap.parquet").drop_duplicates("eeg_id").set_index("eeg_id")
-    occ = pd.read_parquet("data/derived/occasion_features.parquet")
-    occ_age = occ[(occ.stage == "W") & (occ.region == "whole_head")].drop_duplicates("fid").set_index("fid").age
-    occ_ids = [(f"ON_{int(fid)}", float(occ_age[fid])) for fid in occ_age.index if os.path.exists(f"{SM}/eeg_id=ON_{int(fid)}")]
     head = pd.read_parquet("data/derived/gate_eeg_level_rerun.parquet").drop_duplicates("eeg_id")
     moe_ids = [(e, float(onlab.age.get(e, np.nan))) for e in head.eeg_id if str(e).startswith("MOE_")]
 
     jobs = [(r.eeg_id, r.age, "report", r.split, r.patient_id, r.y_focal, r.y_gen) for _, r in rep.iterrows()]
-    jobs += [(e, a, "occasion", "test", e, np.nan, np.nan) for e, a in occ_ids]
     jobs += [(e, a, "moe", "test", e, np.nan, np.nan) for e, a in moe_ids]
-    print(f"extracting per-segment features for {len(jobs):,} recordings (report+occasion+moe) ...", flush=True)
+    print(f"extracting per-segment features for {len(jobs):,} recordings (report+moe) ...", flush=True)
 
     def work(j):
         eid, age, ds, split, pat, yf, yg = j

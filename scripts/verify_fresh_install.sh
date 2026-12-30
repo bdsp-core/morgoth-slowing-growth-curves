@@ -5,8 +5,8 @@
 # Models the documented figure-loop sync in REPRODUCE.md:
 #   * every top-level file under derived/            (so unpublished local leftovers are hidden)
 #   * figure_cache/ and v4a_work/                    (published subdirs)
-#   * segment_master + segment_summary: ONLY eeg_id=ON_* / eeg_id=SB_*, plus segment_master/_done/ON_*.done
-#   * segment_deviation/: ONLY the six published Figure 4/5 example partitions
+#   * segment_master + segment_summary: ONLY eeg_id=SB_* (the SAI-100 panel)
+#   * segment_deviation/: ONLY the six published Figure 3/4 example partitions
 #
 # Two things this asserts, both of which must hold:
 #   1. every stage-4 producer RUNS on that subset, and
@@ -132,7 +132,7 @@ for f in "$D"/*; do
 done
 echo "hidden $hidden unpublished top-level file(s)"
 
-# 1b. segment_deviation/: only the six published Figure 4/5 example partitions survive.
+# 1b. segment_deviation/: only the six published Figure 3/4 example partitions survive.
 #     The identities come from the PINNED_EXAMPLES tuple in scripts/62 -- the committed source of truth --
 #     not from a machine-local temp file.
 EXIDS="$WORK/exids.txt"
@@ -170,30 +170,19 @@ hide_partitions() {                       # $1 = table dir, $2 = predicate retur
   echo "  $d: kept $kept published partition(s), hid $hid local-only"
 }
 
-keep_examples() {                          # segment_deviation: only the six pinned Figure 4/5 examples
+keep_examples() {                          # segment_deviation: only the six pinned Figure 3/4 examples
   case "$1" in eeg_id=*) grep -qxF "${1#eeg_id=}" "$EXIDS" ;; *) return 1 ;; esac
 }
-keep_panels() {                            # segment_master / segment_summary: the ON-100 and SAI-100 panels
+keep_panels() {                            # segment_master / segment_summary: the SAI-100 panel
   case "$1" in
-    eeg_id=ON_*|eeg_id=SB_*) return 0 ;;
-    _done) return 0 ;;                     # its ON_*.done sidecars are published; the rest are pruned below
-    *) return 1 ;;
+    eeg_id=SB_*) return 0 ;;
+    *) return 1 ;;                         # _done sidecars are not published, so they are hidden too
   esac
 }
 
 hide_partitions segment_deviation keep_examples
 for d in segment_master segment_summary; do hide_partitions "$d" keep_panels; done
 
-# _done carries a sidecar per completed recording; only the ON_ ones are published.
-if [ -d "$D/segment_master/_done" ]; then
-  mkdir -p "$STASH/segment_master_done"; hid=0
-  for s in "$D/segment_master/_done"/*; do
-    [ -e "$s" ] || continue
-    case "$(basename "$s")" in ON_*.done) ;; *) mv "$s" "$STASH/segment_master_done/"; hid=$((hid+1)) ;; esac
-  done
-  rmdir "$STASH/segment_master_done" 2>/dev/null
-  echo "  segment_master/_done: kept $(ls "$D/segment_master/_done" | wc -l | tr -d ' ') ON_ sidecar(s), hid $hid"
-fi
 echo
 
 # ---------------------------------------------------------------------------
@@ -202,7 +191,7 @@ echo
 PRODUCERS=(76_keystone_growth_grid.py 77_topoplots_by_age.py 54_single_model_train_eval.py 55_recording_model.py
   sandor100_external_validation.py 62_example_reports_panel.py 63_example_eeg_traces.py 57_description_panels.py
   58_description_words.py fig6_sleep_naming.py architecture_diagram.py 78_centile_calibration.py
-  vanputten_panel_s7.py 111_curve_bank_v6.py 44_segment_deviation_summary.py 49_occasion_allstage_localized.py
+  vanputten_panel_s7.py 111_curve_bank_v6.py 44_segment_deviation_summary.py
   109_severity_null_v6.py table1_sap.py recompute_vanputten_fullcov.py recompute_human_ceiling_v6.py
   112_age_ablation.py 113_expert_standing.py 79_curve_fit_diagnostic.py 80_topk_sweep.py
   band_calibration.py 95_v4a_wake_sleep.py)

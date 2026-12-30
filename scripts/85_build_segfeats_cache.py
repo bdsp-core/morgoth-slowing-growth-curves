@@ -41,13 +41,6 @@ def main() -> None:
 
     lab = pd.read_parquet("data/derived/recording_labels_sap.parquet").drop_duplicates("eeg_id")
     ages = dict(zip(lab.eeg_id, lab.age))
-    # panel recordings carry their age in the panel workbook rather than the report labels
-    try:
-        occ = pd.read_parquet("data/derived/occasion_features.parquet")[["fid", "age"]].drop_duplicates("fid")
-        pan = pd.read_parquet("data/derived/panel_v6_scores.parquet")[["eeg_id", "fid"]]
-        ages.update(dict(zip(*pan.merge(occ, on="fid", how="left")[["eeg_id", "age"]].values.T)))
-    except Exception:
-        pass
 
     ids = sorted(p.name.split("=")[1] for p in Path(m53.SM).glob("eeg_id=*"))
     if a.limit:

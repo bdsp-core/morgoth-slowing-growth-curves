@@ -38,7 +38,7 @@ alone is six panels — far too dense for one main figure.
 |---|---|---|
 | Table 1 | Cohort characteristics | `results/table1.md` |
 | Figure 1 | Normative model: (a) growth curves + (b) age×stage topoplot | keystone + topoplot |
-| Figure 2 | Detection vs 18 experts vs Morgoth (ROC/PR, focal+generalized, CIs) | s0d + s0e |
+| Figure 2 | External validation on SAI-100: LENS vs SCORE-AI vs Morgoth vs 14 experts | sandor100_slowing |
 | Figure 3 | **External validation on Sandor_100** — ours vs SCORE-AI vs Morgoth vs experts | `sandor100_slowing.png` |
 | Figure 4 | **Example automated reports** (6 cases; brief+full vs clinical report) — *new* | `s4_examples_panel.png` |
 | Figure 5 | Description validated by contrast — condensed to **2 panels**: laterality (D2) + by-stage (D5) | s4_d2 + s4_d5 |
@@ -62,7 +62,7 @@ sleep: detection and automated reporting"* (94 chars).
 
 **Highlights (≤85 chars each):**
 - Lifespan × sleep-stage normative growth curves score EEG slowing as deviation-from-normal
-- One interpretable model detects slowing above an 18-expert panel and a foundation model
+- One interpretable model detects slowing at expert level, comparably to SCORE-AI and a foundation model
 - It exceeds the published qEEG (van Putten) indices by 0.14–0.17 AUROC
 - It generates clinical slowing reports validated against the clinical record
 - External validation on an independent 100-EEG set vs SCORE-AI and experts

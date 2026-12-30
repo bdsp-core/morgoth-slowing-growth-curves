@@ -18,7 +18,7 @@ FIGDIR = Path("figures/manuscript")
 TABLES = {
     "**Table 1 --- Cohort characteristics**":                  Path("results/table1.md"),
     "**Table S1 --- van Putten qEEG full-family benchmark**":   Path("results/vanputten_fullcoverage.md"),
-    "**Table S2 --- Human ceiling**":                           Path("results/table5_human_ceiling.md"),
+    "**Table S2 --- Human ceiling on SAI-100**":                Path("results/table5_human_ceiling.md"),
     "**Table S3 --- Band calibration.**":                       Path("results/story/band_calibration.md"),
 }
 

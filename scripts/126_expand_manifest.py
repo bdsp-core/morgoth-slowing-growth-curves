@@ -3,7 +3,7 @@
 The legacy expansion set is only bdsp_id-grain (no eeg_datetime), and under zero-reuse we don't reuse it —
 so we RE-SELECT the expansion from the pool (its purpose: enlarge the normal reference + abnormal tail).
 Adds `src=expansion` rows to v3, aligns to the schema (`panel`/`panel_set`/`role`), and resolves S3 routing.
-Panels (OccasionNoise + MoE) are added by scripts/127 (their EDF metadata is separate); this script tags the
+The MoE panel is added by scripts/127 (their EDF metadata is separate); this script tags the
 schema columns so they can be appended.
 
 Reports are BDSP de-identified; report text included (§11). Hardcoded CSV path removed → env REPORTS_CSV.
@@ -92,7 +92,7 @@ def main():
         "n_eeg": int(len(out)), "n_patients": int(out.patient_id.nunique()),
         "by_src": {k: int(v) for k, v in out.src.value_counts().items()},
         "n_abnormal": int((out.is_abnormal == 1).sum()), "n_clean_normal": int((out.clean_normal == 1).sum()),
-        "panels": "columns present (panel/panel_set/role); OccasionNoise+MoE EEGs appended by scripts/127",
+        "panels": "columns present (panel/panel_set/role); MoE EEGs appended by scripts/127",
         "sha256": sha}, indent=2))
     print(f"wrote {path}: {len(out)} EEGs | by src {dict(out.src.value_counts())} | "
           f"abnormal {int((out.is_abnormal==1).sum())} clean-normal {int((out.clean_normal==1).sum())}")

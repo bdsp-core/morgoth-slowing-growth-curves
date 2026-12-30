@@ -14,7 +14,7 @@ export PANEL_ROOT=s3://bdsp-opendata-credentialed/morgoth-slowing/panels   # pan
 # link the 6 checkpoints into $MORGOTH2_DIR/checkpoints/ (see fleet_dependencies.md §3)
 ```
 BDSP recordings stream from the open-data S3 bucket via rclone (worker `resolve_edf`). The **panel** EEGs
-(OccasionNoise + MoE) are NOT in that bucket — they live only on the local machine that built the
+(the MoE panel) are NOT in that bucket — they live only on the local machine that built the
 manifest, so §0b uploads them once and `PANEL_ROOT` tells the worker where to pull them from.
 
 ## 0a. Pre-flight resolution → the KNOWN-GOOD manifest v6 (do this BEFORE spending fleet compute)
@@ -31,12 +31,12 @@ dropped and why. Only run the fleet on `v6`, so unresolvable rows never reach th
 fraction, SAP §3.2 — is confirmed post-run in the ledger §1c and topped up if a bin falls short.)
 
 ## 0b. Upload the panel source files to S3 (one-time — the manifest references them by relative path)
-The 1,861 panel rows in `report_manifest_v5` carry a **relative** `source_path`
-(`occasionnoise/<fid>.edf`, `moe/<event>.mat`); the worker's `fetch_panel` resolves it against
+The 1,761 panel rows in `report_manifest_v5` carry a **relative** `source_path`
+(`moe/<event>.mat`); the worker's `fetch_panel` resolves it against
 `PANEL_ROOT`. Stage them into one canonical tree on the machine that has the scratchpad, then push to S3:
 ```bash
 # on the local machine that downloaded/repaired the panels (has the scratchpad):
-PYTHONPATH=src python scripts/128_stage_panels.py        # -> panels/occasionnoise/*.edf + panels/moe/*.mat (~2.5 GB)
+PYTHONPATH=src python scripts/128_stage_panels.py        # -> panels/moe/*.mat
 aws s3 sync panels/ s3://bdsp-opendata-credentialed/morgoth-slowing/panels/   # DONE 2026-07-11 (credentialed)
 ```
 Then on the box set `PANEL_ROOT=s3://bdsp-opendata-credentialed/morgoth-slowing/panels` (§0). `fetch_panel` supports `s3://…` (via
@@ -119,10 +119,10 @@ After the run, fit a Platt/isotonic calibration for `p_slowing` (and focal/gen) 
 on held-out data; store the calibrated probability alongside the raw one before any operating-point claim.
 
 ## Notes
-- **Panels** (OccasionNoise + MoE): IN `report_manifest_v5` (1,861 rows: 100 OccasionNoise + 1,761 MoE),
+- **Panels** (MoE): IN `report_manifest_v5` (1,761 rows),
   appended by `scripts/127` for the human-ceiling aim (SAP §3.6, §8.3). Their loaders live in
-  `src/morgoth_slowing/io/panels.py` (OccasionNoise EDF header repair + MNE; MoE MATLAB-v7.3 via h5py) and
+  `src/morgoth_slowing/io/panels.py` (EDF header repair + MNE for `edf_direct` panels; MoE MATLAB-v7.3 via h5py) and
   featurize through the SAME worker path. Their source files are uploaded via §0b and resolved by
   `PANEL_ROOT`. The main cohort run does not depend on them, so a missing/unset `PANEL_ROOT` just skips them.
 - Reproduction: the run is pinned by the manifest version (**v6**) + its **sha256** in
-  `docs/run_manifest_index.md` (`8ac7a552…`) + the code git tag (`git tag run-v6`) + `fleet_dependencies.md`.
+  `docs/run_manifest_index.md` (`8bc398ef…`) + the code git tag (`git tag run-v6`) + `fleet_dependencies.md`.

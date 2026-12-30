@@ -19,12 +19,12 @@
 #              Rebuilds the GAMLSS norms, the per-segment deviation field, panel inputs, descriptors and
 #              single-model features, TRAINS the detectors, and produces every figure/table + the dashboard.
 #   results  — from the computed derived tables (grid_norm, segment_deviation, description_*,
-#              single_model_segfeats, occasion_*). Reruns the (fast) figure/model/table scripts + dashboard.
+#              single_model_segfeats, sai100_panel). Reruns the (fast) figure/model/table scripts + dashboard.
 #              This is the iterate-on-publication-figures loop.
 #
 # PREREQUISITES: Python analysis env, run from repo root. `features`/`scratch` also need R + `gamlss`
-# (steps marked [R]) and, for the panel-inputs step, the Morgoth model. Env knobs: FORCE=1 rebuild even if
-# an output exists; SKIP_PANEL=1 skip the Morgoth-dependent panel-inputs step.
+# (steps marked [R]). Env knobs: FORCE=1 rebuild even if an output exists; SKIP_SANDOR=1 skip the SAI-100
+# external-validation steps.
 # =============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,7 +34,7 @@ export MPLBACKEND=Agg KMP_DUPLICATE_LIB_OK=TRUE
 # (REPRODUCE.md, "Known issue: scripts/95b's spindle checkpoint GROWS").
 export V4A_NO_PULL="${V4A_NO_PULL:-1}"
 MODE="${1:-results}"
-FORCE="${FORCE:-0}"; SKIP_PANEL="${SKIP_PANEL:-0}"
+FORCE="${FORCE:-0}"
 case "$MODE" in
   results)  FROM=4 ;;                                   # figures/tables/dashboard from derived tables
   features) FROM=0 ;;                                   # rebuild derived tables from segment_master, then results
@@ -78,11 +78,6 @@ run 1 data/derived/grid_norm.json              "[R] GAMLSS norm grids (115_descr
 run 1 data/derived/segment_deviation           "per-segment deviation field (43_segment_deviation)" -- py scripts/43_segment_deviation.py
 run 1 data/derived/gate_eeg_level_rerun.parquet "assemble Morgoth gate rerun (36_build_gate)"     -- py scripts/36_build_gate_from_rerun.py
 
-hdr "STAGE 2 — expert-panel inputs  (needs Morgoth + fleet ON_ partitions; SKIP_PANEL=1 to skip)"
-if [ "$SKIP_PANEL" = "1" ]; then echo "  [skip] SKIP_PANEL=1"; else
-  run 2 data/derived/occasion_features.parquet "panel features + Morgoth preds (107_rebuild)"     -- py scripts/107_rebuild_panel_inputs_v6.py
-fi
-
 hdr "STAGE 3 — description + single-model substrates  (local)"
 run 3 data/derived/description_recording.parquet "description descriptors (56)"                   -- py scripts/56_description_descriptors.py
 run 3 data/derived/single_model_segfeats.parquet "single-model segment features (53)"             -- py scripts/53_single_model_features.py
@@ -93,21 +88,20 @@ run 4 figures/growth_v2/keystone_growth_grid.png "[R] Fig 1a growth curves (76)"
 run 4 figures/story/s2_segment_deviation.png   "Fig 1b deviation field (44)"                      -- py scripts/44_segment_deviation_summary.py
 run 4 figures/growth_v2/topo_rel_delta_by_age_stage.png "Fig 1c topoplots (77)"                   -- py scripts/77_topoplots_by_age.py
 run 4 figures/stage_curves/rel_delta__whole_head.png "Fig 1d curve bank (111)"                    -- py scripts/111_curve_bank_v6.py
-# -- Figure 2: detection (Morgoth-free model)
-run 4 figures/story/s0d_single_occasion_generalized.png "Fig 2a generalized head (54)"            -- py scripts/54_single_model_train_eval.py
-run 4 figures/story/s0e_occasion_focal.png     "Fig 2a focal head (55)"                           -- py scripts/55_recording_model.py
-run 4 figures/story/s0_occasion_ours_v4_focal.png "Fig 2b localized focal (49)"                   -- py scripts/49_occasion_allstage_localized.py
-# -- Figure S7 / Table S1: van Putten benchmark
-run 4 results/vanputten_fullcoverage.md        "Fig S7 / Table S1 van Putten benchmark (recompute)" -- py scripts/recompute_vanputten_fullcov.py
-# -- Figure 3: external validation (Sandor_100). Needs the Box dataset + Morgoth staging (like the panel step);
-#    SKIP_SANDOR=1 to skip, or set SANDOR_DIR. Regenerates Figure 3 + results/sandor/sandor100_external.md.
+# -- the detector (Morgoth-free LENS heads), internal report-test evaluation
+run 4 results/story/s0d_single_model.md       "LENS heads, report-test (54)"                     -- py scripts/54_single_model_train_eval.py
+run 4 results/story/s0e_recording_model.md     "recording-aggregation heads, report-test (55)"     -- py scripts/55_recording_model.py
+# -- Table S1: van Putten benchmark on the report cohort
+run 4 results/vanputten_fullcoverage.md        "Table S1 van Putten benchmark, report cohort (recompute)" -- py scripts/recompute_vanputten_fullcov.py
+# -- Figure 2: external validation (SAI-100). Re-extraction from raw EDFs needs the DUA-governed source +
+#    Morgoth staging; SKIP_SANDOR=1 to skip, or set SANDOR_DIR. Regenerates Figure 2 + results/sandor/sandor100_external.md.
 # SANDOR_DIR must be set explicitly. It previously defaulted to one developer's Box CloudStorage path,
 # which (a) does not exist for anyone else and (b) HANGS the whole run when stat'ed on a machine where the
 # Box daemon is not mounted -- the script sat forever with no output and no child process.
 SANDOR_DIR="${SANDOR_DIR:-}"
-if [ "${SKIP_SANDOR:-0}" = "1" ]; then echo "  [skip] SKIP_SANDOR=1 (Sandor external validation, Figure 3)"
+if [ "${SKIP_SANDOR:-0}" = "1" ]; then echo "  [skip] SKIP_SANDOR=1 (SAI-100 external validation, Figure 2)"
 else
-  # Only feature EXTRACTION needs the DUA source (raw EDFs). Figure 3 itself builds from git + S3: the published
+  # Only feature EXTRACTION needs the DUA source (raw EDFs). Figure 2 itself builds from git + S3: the published
   # de-identified panel (data/derived/sai100_panel.parquet) and the SB_* partitions. It used to be skipped
   # whenever SANDOR_DIR was unset, i.e. on every machine but one. It refuses to run on a partial SB_* set.
   if [ -n "$SANDOR_DIR" ] && [ -d "$SANDOR_DIR" ]; then
@@ -115,29 +109,29 @@ else
   else
     echo "  [skip] SANDOR_DIR unset: SB_* partitions come from S3, not re-extracted from raw EDFs"
   fi
-  run 4 figures/story/sandor100_slowing.png    "Fig 3 Sandor external validation (sandor100_external_validation)" -- py scripts/sandor100_external_validation.py
+  run 4 figures/story/sandor100_slowing.png    "Fig 2 SAI-100 external validation (sandor100_external_validation)" -- py scripts/sandor100_external_validation.py
   run 4 results/story/expert_standing.md       "review comment 7: symmetric expert standing + paired tests (113)" -- py scripts/113_expert_standing.py
 fi
-# -- Figure 4: description (D1-D6). band_calibration sets the δ/θ band thresholds hard-coded in scripts/58.
+# -- Figure 5 / Figure S7: description (D1-D6). band_calibration sets the δ/θ band thresholds hard-coded in scripts/58.
 run 4 results/story/band_calibration.md        "band (δ/θ) calibration -> scripts/58 thresholds (band_calibration)" -- py scripts/band_calibration.py
-run 4 figures/story/s4_d1.png                  "Fig 4 D1-D5 description panels (57)"              -- py scripts/57_description_panels.py
-run 4 figures/story/s4_d6.png                  "Fig 4 D6 words + concordance (58)"               -- py scripts/58_description_words.py
-# -- Figure 5 + supplementary results (sleep under-reporting, human ceiling, severity null)
+run 4 figures/story/s4_d1.png                  "Fig 5 / S7 description panels (57)"              -- py scripts/57_description_panels.py
+run 4 figures/story/s4_d6.png                  "Fig S7 D6 words + concordance (58)"               -- py scripts/58_description_words.py
+# -- Figure 6 + supplementary results (sleep under-reporting, human ceiling, severity null)
 run 4 figures/growth_v2/v4a_deviation_panels.png "§3.8 within-subject deviation panels (95)"       -- py scripts/95_v4a_wake_sleep.py
 run 4 results/p6_sleep_underreporting.md       "P6 naming stat + spindle-verified check (95b)"    -- py scripts/95b_v4a_spindle_check.py
 run 4 figures/growth_v2/v4a_wake_sleep.png     "Fig 6 sleep-naming bar chart (fig6_sleep_naming)" -- py scripts/fig6_sleep_naming.py
-run 4 results/table5_human_ceiling.md          "S2 human ceiling (recompute_human_ceiling_v6)"    -- py scripts/recompute_human_ceiling_v6.py
+run 4 results/table5_human_ceiling.md          "Table S2 human ceiling on SAI-100 (recompute_human_ceiling_v6)"    -- py scripts/recompute_human_ceiling_v6.py
 run 4 results/severity_null_v6.md              "S1 severity null (109)"                           -- py scripts/109_severity_null_v6.py
 # -- Table 1: cohort
 run 4 results/table1.md                        "Table 1 cohort (table1_sap)"                      -- py scripts/table1_sap.py
-# Figures 4, 5, S1, S2 and S3 were MISSING from this runner: their producers existed and worked, but nothing
+# Figures 3, 4, S1, S2 and S3 were MISSING from this runner: their producers existed and worked, but nothing
 # invoked them, so `reproduce_story.sh results` left whatever was committed in place and the one-command
 # reproduction silently did not cover five display items. 62 must precede 63 (63 reads s4_examples.parquet).
 run 4 figures/story/architecture.png           "Fig S1 architecture (architecture_diagram)"       -- py scripts/architecture_diagram.py
-run 4 results/story/s4_examples.md             "Fig 4 example cards (62)"                         -- py scripts/62_example_reports_panel.py
-run 4 figures/story/s4_examples_eeg_focal.png  "Fig 4/5 example EEG traces (63)"                  -- py scripts/63_example_eeg_traces.py
+run 4 results/story/s4_examples.md             "Fig 3/4 example cards (62)"                         -- py scripts/62_example_reports_panel.py
+run 4 figures/story/s4_examples_eeg_focal.png  "Fig 3/4 + S9 example EEG traces (63)"                  -- py scripts/63_example_eeg_traces.py
 run 4 figures/story/s9_centile_calibration.png "Fig S2 held-out centile calibration (78)"         -- py scripts/78_centile_calibration.py
-run 4 figures/figs/vanputten_panel_s7.png      "Fig S7 van Putten panel head-to-head (vanputten_panel_s7)" -- py scripts/vanputten_panel_s7.py
+run 4 figures/figs/vanputten_panel_s7.png      "Fig S6 van Putten SAI-100 head-to-head (vanputten_panel_s7)" -- py scripts/vanputten_panel_s7.py
 
 # These back numbers quoted in the text (SS2.5 curve-fit agreement, SS2.7 top-k choice) and were likewise
 # never invoked, so those numbers could drift from the code with nothing to catch it.

@@ -124,7 +124,7 @@ def main():
           f"every full-length recording yields >=1 transformer token "
           f"(median {int((full['count']//30).median()):,}; {len(full):,} recordings)")
     short_ok = bool((short["count"] < MIN_ROWS).all())  # by construction; the assertion is on their identity
-    check(short_ok and (len(short) == 0 or bool(short.index.str.startswith(("MOE_", "ON_")).all())),
+    check(short_ok and (len(short) == 0 or bool(short.index.str.startswith("MOE_").all())),
           f"{len(short):,} sub-floor recordings are all short clips (mean-padded for the EEG-level head)")
 
     d0 = json.loads(next(iter((SG / '_done').glob('*.done'))).read_text())

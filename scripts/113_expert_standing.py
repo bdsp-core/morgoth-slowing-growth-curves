@@ -1,5 +1,5 @@
 """Standing against the individual experts, scored symmetrically and with uncertainty (Beniczky review, comment
-7), and paired AUROC differences on ON-100 (comments 8 and 34-36).
+7), and paired AUROC differences on the external SAI-100 panel (comments 8 and 34-36).
 
 Comment 7 has three parts; each is a column of the output.
 
@@ -8,8 +8,8 @@ Comment 7 has three parts; each is a column of the output.
       own vote. The two sides of the comparison met different references. The symmetric version recomputes the
       model's ROC, for each expert r, against r's own LOO reference on exactly the recordings r read, and counts r
       as "under" only if r's point lies on or below THAT curve. The published (asymmetric) statistic is computed
-      alongside as a self-check: it must reproduce Figures 2 and 3.
-  (b) No uncertainty. The percentage is a ratio of small integers (14-18 experts), and it moved from 79% to 64%
+      alongside as a self-check: it must reproduce the SAI-100 detection figure and Figure S6.
+  (b) No uncertainty. The percentage is a ratio of small integers (14 experts), and it moved from 79% to 64%
       when two SAI-100 recordings were added. It gets a recording-level bootstrap 95% CI, with every expert point
       and every LOO reference re-derived inside each replicate.
   (c) Not a test. The percentage describes relative standing; it is not a hypothesis test of the model against
@@ -21,7 +21,7 @@ sandor100_external_validation.py. The best van Putten index is selected, and ori
 then held fixed, which slightly favours the comparator.
 
 Writes results/story/expert_standing.md + expert_standing.csv + expert_standing_paired.csv
-Run: PYTHONPATH=src MPLBACKEND=Agg KMP_DUPLICATE_LIB_OK=TRUE python3 scripts/113_expert_standing.py [--panels on100,sai100]
+Run: PYTHONPATH=src MPLBACKEND=Agg KMP_DUPLICATE_LIB_OK=TRUE python3 scripts/113_expert_standing.py
 """
 from __future__ import annotations
 import argparse
@@ -132,39 +132,17 @@ def evaluate(panel, axis, V, y, models, comparisons, seed=0):
     return rows, paired
 
 
-# ---- the two panels, each through its figure's own scoring code path -----------------------------------------
-def on100():
-    """ON-100: LENS, the Morgoth gate and the best van Putten index -- scripts/vanputten_panel_s7 exactly."""
+# ---- the SAI-100 panel, through its figures' own scoring code paths -------------------------------------------
+def sai100():
+    """SAI-100: LENS, Morgoth and SCORE-AI -- sandor100_external_validation.eval_axis exactly -- plus the best van
+    Putten index, selected and oriented on the full panel exactly as Figure S6 (scripts/vanputten_panel_s7)."""
     vp = _load("vp", "scripts/vanputten_panel_s7.py")
-    lens = vp.lens_panel_scores()
-    em = vp.m54.expert_and_morgoth("occasion")
+    sv = vp.sv
+    gen, foc, foc_med, amt_med = sv.train_heads()
+    scores = sv.score_sandor(gen, foc, foc_med, amt_med)        # refuses a partial SAI-100 set
     vp_gen, vp_foc = vp.vanputten_panel_indices()
     out_rows, out_paired = [], []
     for axis, vp_cands in (("focal", vp_foc), ("generalized", vp_gen)):
-        wide, morg = em[axis]
-        idx = wide.index
-        y_all = (wide.mean(axis=1).to_numpy() >= 0.5).astype(int)
-        vp_name, vp_s, _ = vp.best_index(vp_cands, y_all, idx)
-        raw = {"LENS": lens[axis].reindex(idx).to_numpy(float), "Morgoth gate": morg.reindex(idx).to_numpy(float),
-               f"van Putten ({vp_name})": vp_s}
-        common = np.isfinite(y_all)
-        for s in raw.values():
-            common &= np.isfinite(s)
-        V = wide.loc[common].to_numpy(float)
-        models = {k: v[common] for k, v in raw.items()}
-        comps = [("LENS", "Morgoth gate"), ("LENS", f"van Putten ({vp_name})")]
-        r, p = evaluate("ON-100", axis, V, y_all[common], models, comps)
-        out_rows += r; out_paired += p
-    return out_rows, out_paired
-
-
-def sai100():
-    """SAI-100: LENS, Morgoth and SCORE-AI -- sandor100_external_validation.eval_axis exactly."""
-    sv = _load("sv", "scripts/sandor100_external_validation.py")
-    gen, foc, foc_med, amt_med = sv.train_heads()
-    scores = sv.score_sandor(gen, foc, foc_med, amt_med)        # refuses a partial SAI-100 set
-    out_rows, out_paired = [], []
-    for axis in ("focal", "generalized"):
         d = sv._panel(axis)
         d["key"] = d.file_name.astype(str).str.strip()
         m = scores.merge(d, on="key", how="inner")
@@ -172,26 +150,24 @@ def sai100():
         V = m[cols].apply(pd.to_numeric, errors="coerce").to_numpy(float)
         with np.errstate(invalid="ignore"):
             y = (np.nanmean(V, axis=1) >= 0.5).astype(int)
+        vp_name, vp_s, _ = vp.best_index(vp_cands, y, pd.Index(m.key))
+        vp_lab = f"van Putten ({vp_name})"
         models = {"LENS": m[f"ours_{axis}"].to_numpy(float), "Morgoth": m["M_pred"].to_numpy(float),
-                  "SCORE-AI": m["S_pred"].to_numpy(float)}
+                  "SCORE-AI": m["S_pred"].to_numpy(float), vp_lab: vp_s}
         ok = np.ones(len(y), bool)
         for s in models.values():
             ok &= np.isfinite(s)
         r, p = evaluate("SAI-100", axis, V[ok], y[ok], {k: v[ok] for k, v in models.items()},
-                        [("LENS", "SCORE-AI"), ("LENS", "Morgoth")])
+                        [("LENS", "SCORE-AI"), ("LENS", "Morgoth"), ("LENS", vp_lab)])
         out_rows += r; out_paired += p
     return out_rows, out_paired
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--panels", default="on100,sai100")
-    a = ap.parse_args()
+    ap.parse_args()
     RES.mkdir(parents=True, exist_ok=True)
-    rows, paired = [], []
-    for name, fn in (("on100", on100), ("sai100", sai100)):
-        if name in a.panels.split(","):
-            r, p = fn(); rows += r; paired += p
+    rows, paired = sai100()
     R = pd.DataFrame(rows); P = pd.DataFrame(paired)
     R.to_csv(RES / "expert_standing.csv", index=False); P.to_csv(RES / "expert_standing_paired.csv", index=False)
 
@@ -199,16 +175,13 @@ def main():
           "**AUROC** is against the full expert majority (primary metric), with a recording-level bootstrap 95% CI.",
           "**Under, as published**: an expert counts as under the model's ROC when that expert's point (graded "
           "against the leave-one-out majority of the other experts) lies on or below the model's ROC graded "
-          "against the FULL majority. This must reproduce Figures 2 and 3.",
+          "against the FULL majority. This must reproduce the SAI-100 detection figure and Figure S6.",
           "**Under, symmetric**: the model's ROC is re-graded, for each expert, against that expert's own "
           "leave-one-out reference on the recordings that expert read. Bootstrap 95% CI re-derives every expert "
           "point and reference inside each of "
           f"{B:,} replicates. This is relative standing, not a hypothesis test against any individual expert.", "",
-          "**Majority rule and denominator.** Here, as in Figures 2, 3 and S3, a recording is positive when at least "
-          "half of its readers call it positive (mean vote >= 0.5), so an exact tie counts as positive. The "
-          "human-ceiling table (Table S2) counts ties as negative, which is why its ON-100 base rates (12/100 "
-          "focal, 18/100 generalized) differ from the positives here. ON-100 rows use the recordings finite for "
-          "every compared method, which is why n is below 100.", "",
+          "**Majority rule.** Here, as in the SAI-100 detection figure and Figure S6, a recording is positive when "
+          "at least half of its readers call it positive (mean vote >= 0.5), so an exact tie counts as positive.", "",
           "| panel | axis | model | n (pos) | AUROC [95% CI] | experts | under, as published | "
           "under, symmetric [95% CI] |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:

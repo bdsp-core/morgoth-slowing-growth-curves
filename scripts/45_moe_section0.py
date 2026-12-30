@@ -7,7 +7,7 @@ band (delta/theta/alpha) of that type, unioned over the three (disjoint-event) r
 generalized are separate binary axes.
 
 Morgoth's EEG-level probability for each MoE event = gate_eeg_level_rerun (p_focal / p_generalized), joined by
-eeg_id = "MOE_" + event. Same analysis as OccasionNoise (scripts/40): panel-majority truth; each expert an
+eeg_id = "MOE_" + event. Panel-majority truth; each expert an
 operating point on BOTH ROC and PRC vs the LEAVE-ONE-OUT consensus of the others; % of experts under each.
 
 PHI/authorship: rater columns are real usernames. `bwestove` (an author of this system) is EXCLUDED from the

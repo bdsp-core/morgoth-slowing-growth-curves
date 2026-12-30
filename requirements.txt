@@ -3,10 +3,11 @@ numpy
 scipy
 pandas
 pyarrow            # parquet
+tabulate           # pandas DataFrame.to_markdown, used by the results-table producers
 pyyaml
 
 # Signal / EEG
-mne                # EEG IO + montage helpers (OccasionNoise EDF read)
+mne                # EEG IO + montage helpers (EDF read)
 pyedflib           # BIDS EDF read (io/edf.py load_edf_referential)
 h5py               # MoE panel .mat (MATLAB v7.3 / HDF5)
 # multitaper: scipy.signal.windows.dpss (no extra dep) or nitime/spectrum if preferred

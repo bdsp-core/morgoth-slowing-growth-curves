@@ -1,16 +1,19 @@
-"""Figure S7 — the FAIR van Putten benchmark: hand-crafted qEEG indices vs LENS vs the Morgoth gate on the
-CLEAN ON-100 expert panel (expert-majority labels), for FOCAL and GENERALIZED slowing.
+"""Figure S6 — the FAIR van Putten benchmark: hand-crafted qEEG indices vs LENS vs the Morgoth gate on the
+external SAI-100 expert panel (expert-majority labels), for FOCAL and GENERALIZED slowing.
 
-The report-cohort benchmark (scripts/recompute_vanputten_fullcov.py, §3.5 numbers / Table S1) scores everything
-against NOISY single-report labels, where LENS is label-noise-capped (~0.73) and looks no better than the
-indices. That is unfair to LENS: on the CLEAN expert panel the report-label ceiling is removed and LENS jumps
-to 0.92-0.95. So the fair three-way comparison is on the panel — and it is what this figure shows.
+The report-cohort benchmark (scripts/recompute_vanputten_fullcov.py, Table S1) scores everything against NOISY
+single-report labels, where every detector is label-noise-capped (~0.73). The fair three-way comparison is on
+a multiply-read panel, where that ceiling is removed -- and it is what this figure shows.
 
-LENS scoring is the SAME production code path as Figure 2/3 (generalized = scripts/54 MIL top-5 pool; focal =
-scripts/66 de-confounded combined head), so the LENS AUROCs here equal the Figure 2 numbers by construction.
-van Putten arm = the BEST index per axis, recomputed on the panel: generalized = strongest whole-head slowing
-ratio (DAR/TAR/DTR/low-freq/rel-delta); focal = strongest interhemispheric asymmetry (|L-R|/(L+R) over the
-temporal + parasagittal regions, per band) — the r-sBSI analog. Morgoth = occasion_morgoth_preds.
+LENS scoring is the SAME production code path as Figure 2 (sandor100_external_validation: generalized =
+scripts/54 MIL top-k pool; focal = scripts/66 de-confounded combined head), so the LENS AUROCs here equal the
+Figure 2 numbers by construction. Ground truth = the expert-vote majority recomputed from the individual expert
+columns, as in Figure 2. van Putten arm = the BEST index per axis, recomputed on the panel recordings from their
+segment_master partitions with the same segment-median aggregation as channel_stage_features
+(fleet_analysis_adapter): generalized = strongest whole-head slowing ratio (DAR/TAR/DTR/low-freq/rel-delta);
+focal = strongest interhemispheric asymmetry (|L-R|/(L+R) over the temporal + parasagittal regions, per band) --
+the r-sBSI analog. The best index is selected, and oriented, on the panel itself, which favours the comparator.
+Morgoth = the gate's prediction (`M_pred`) in the published SAI-100 panel table.
 
 Writes figures/figs/vanputten_panel_s7.png + results/vanputten_panel_s7.md
 Run: PYTHONPATH=src MPLBACKEND=Agg KMP_DUPLICATE_LIB_OK=TRUE python3 scripts/vanputten_panel_s7.py
@@ -23,30 +26,65 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from morgoth_slowing.viz import palette  # noqa: F401  (shared Tufte style)
 from morgoth_slowing.viz.palette import OURS, MORGOTH, VANPUTTEN
+from morgoth_slowing.features.recording import CH_NAMES, _AGG
 from sklearn.metrics import roc_auc_score
 
-m54 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m54", "scripts/54_single_model_train_eval.py"))
-importlib.util.spec_from_file_location("m54", "scripts/54_single_model_train_eval.py").loader.exec_module(m54)
-m66 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m66", "scripts/66_focal_combined.py"))
-importlib.util.spec_from_file_location("m66", "scripts/66_focal_combined.py").loader.exec_module(m66)
-m46 = m54.m49.m46
+sv = importlib.util.module_from_spec(importlib.util.spec_from_file_location("sv", "scripts/sandor100_external_validation.py"))
+importlib.util.spec_from_file_location("sv", "scripts/sandor100_external_validation.py").loader.exec_module(sv)
+m54 = sv.m54
+shared = m54.shared
 
 FIG = Path("figures/figs"); RES = Path("results")
 GEN_RATIOS = ["DAR", "TAR", "DTR", "low_freq_rel", "rel_delta"]     # whole-head diffuse-slowing ratios
 ASYM_BANDS = ["rel_delta", "rel_theta"]                             # interhemispheric asymmetry (BSI analog)
+CHAN_REGION = {CH_NAMES[i]: reg for reg, ch in _AGG.items() if reg != "whole_head" for i in ch}
+VP_FEATS = ["rel_delta", "rel_theta", "rel_alpha", "DAR", "TAR", "DTR", "low_freq_rel"]
+_SCORES = {}
+
+
+def _key(eid):
+    """SB_007 -> ID007, the study pseudonym the SAI-100 panel table is keyed on."""
+    return f"ID{int(str(eid).split('_')[1]):03d}"
+
+
+def panel(axis):
+    """(expert vote matrix, Morgoth gate score), both indexed by study pseudonym, for one axis."""
+    d = sv._panel(axis)
+    d["key"] = d.file_name.astype(str).str.strip()
+    d = d.set_index("key")
+    wide = d[[c for c in d.columns if c.startswith("expert_")]].apply(pd.to_numeric, errors="coerce")
+    return wide, d["M_pred"].astype(float)
 
 
 def lens_panel_scores():
-    """LENS generalized (54 MIL top-5) + focal (66) on the ON-100 panel — identical to Figure 2's code path."""
-    S = pd.read_parquet("data/derived/single_model_segfeats.parquet")
-    tr = S[(S.dataset == "report") & (S.split == "train")]
-    gen_head = m54.train_mil(tr, m54.AMT, "y_gen")
-    S["lens_gen"] = gen_head.score(S[m54.AMT].fillna(S[m54.AMT].median()).values)
-    occ = S[S.dataset == "occasion"].copy()
-    gen = occ.groupby("eeg_id")["lens_gen"].apply(lambda v: np.sort(v.values)[::-1][:m54.K].mean())
-    age_of = occ.groupby("eeg_id")["age"].first()
-    foc = m66.focal_score([(e, float(age_of[e])) for e in occ.eeg_id.unique()])
-    return {"generalized": gen, "focal": foc.reindex(gen.index)}
+    """LENS generalized + focal on SAI-100 -- sandor100_external_validation's code path, so equal to Figure 2."""
+    if "lens" not in _SCORES:
+        gen, foc, foc_med, amt_med = sv.train_heads()
+        sc = sv.score_sandor(gen, foc, foc_med, amt_med).set_index("key")      # refuses a partial SAI-100 set
+        _SCORES["lens"] = {"generalized": sc.ours_generalized, "focal": sc.ours_focal}
+    return _SCORES["lens"]
+
+
+def _region_stage(f):
+    """One recording -> segment-median features per (region, stage), exactly as fleet_analysis_adapter.agg_one
+    builds channel_stage_features for the main cohort (artifact-free segments; whole head + clinical regions)."""
+    df = pd.read_parquet(f)
+    df = df[df.artifact_flag == False]                                                       # noqa: E712
+    if df.empty:
+        return None
+    for r, l in [("DAR", "log_DAR"), ("TAR", "log_TAR"), ("DTR", "log_DTR")]:
+        if l in df:
+            df[r] = np.exp(df[l])
+    df["region_clin"] = df.channel.map(CHAN_REGION)
+    parts = []
+    dd = df.dropna(subset=["region_clin"])
+    g = dd.groupby(["region_clin", "stage"], observed=True); m = g[VP_FEATS].median(); m["n_seg"] = g.size()
+    parts.append(m.reset_index().rename(columns={"region_clin": "region"}))
+    g = df.groupby("stage", observed=True); m = g[VP_FEATS].median(); m["n_seg"] = g.size()
+    m = m.reset_index(); m["region"] = "whole_head"; parts.append(m)
+    out = pd.concat(parts, ignore_index=True)
+    out["key"] = _key(f.parent.name.split("=")[1])
+    return out
 
 
 def _wmean(g, col):
@@ -56,14 +94,16 @@ def _wmean(g, col):
 
 
 def vanputten_panel_indices():
-    """Best whole-head slowing ratio (generalized) and best interhemispheric asymmetry (focal), per recording."""
-    OF = pd.read_parquet("data/derived/occasion_features.parquet")
-    OF["eeg_id"] = ["ON_" + str(int(f)) for f in OF.fid]
+    """Best whole-head slowing ratio (generalized) and best interhemispheric asymmetry (focal), per recording,
+    recomputed from the SAI-100 segment_master partitions."""
+    sv._require_all_partitions()
+    OF = pd.concat([r for f in sorted(sv.SM.glob("eeg_id=SB_*/part.parquet"))
+                    if (r := _region_stage(f)) is not None], ignore_index=True)
     wh = OF[OF.region == "whole_head"]
-    gen = {c: wh.groupby("eeg_id").apply(lambda g, c=c: _wmean(g, c)) for c in GEN_RATIOS}
+    gen = {c: wh.groupby("key").apply(lambda g, c=c: _wmean(g, c)) for c in GEN_RATIOS}
 
     def region_band(region, col):
-        return OF[OF.region == region].groupby("eeg_id").apply(lambda g, c=col: _wmean(g, c))
+        return OF[OF.region == region].groupby("key").apply(lambda g, c=col: _wmean(g, c))
     foc = {}
     for c in ASYM_BANDS:
         Lt, Rt = region_band("L_temporal", c), region_band("R_temporal", c)
@@ -94,19 +134,18 @@ def best_index(cands: dict, y, idx):
 def main():
     FIG.mkdir(parents=True, exist_ok=True); RES.mkdir(parents=True, exist_ok=True)
     lens = lens_panel_scores()
-    em = m54.expert_and_morgoth("occasion")               # {axis: (wide_votes, morgoth)}, indexed ON_{fid}
     vp_gen, vp_foc = vanputten_panel_indices()
     vp_by_axis = {"generalized": vp_gen, "focal": vp_foc}
 
     # Square ROC axes need vertical room: at 2.96 in the two panels collapsed to narrow squares and the
-    # legends overflowed across them. Taller canvas + two-line legend labels, as in Figure 2.
-    fig, axes = plt.subplots(1, 2, figsize=(7.1, 3.95)); md = ["# Figure S7 — van Putten vs LENS vs Morgoth on the "
-        "CLEAN ON-100 expert panel (fair benchmark; expert-majority labels)\n",
-        "LENS = production code path (gen: scripts/54 MIL top-5; focal: scripts/66), identical to Figure 2. "
+    # legends overflowed across them. Taller canvas + two-line legend labels, as in the SAI-100 detection figure.
+    fig, axes = plt.subplots(1, 2, figsize=(7.1, 3.95)); md = ["# Figure S6 — van Putten vs LENS vs Morgoth on the "
+        "external SAI-100 expert panel (fair benchmark; expert-majority labels)\n",
+        "LENS = production code path (gen: scripts/54 MIL top-k; focal: scripts/66), identical to Figure 2. "
         "van Putten = best index per axis recomputed on the panel. Recording-level bootstrap 95% CIs.\n",
         "| axis | method | AUROC [95% CI] | % experts under ROC |", "|---|---|---|---|"]
     for axi, (ax, axis) in enumerate(zip(axes, ["focal", "generalized"])):
-        wide, morg = em[axis]
+        wide, morg = panel(axis)
         idx = wide.index
         y_all = (wide.mean(axis=1).to_numpy() >= 0.5).astype(int)
         vp_name, vp_s, _ = best_index(vp_by_axis[axis], y_all, idx)
@@ -116,7 +155,7 @@ def main():
         for s in raw.values():
             common &= np.isfinite(s)
         y = y_all[common]
-        pts = m46.expert_points(wide.loc[common])
+        pts = shared.expert_points(wide.loc[common])
         methods = [(f"best van Putten index ({vp_name})", raw["vp"][common], VANPUTTEN),
                    ("LENS", raw["lens"][common], OURS),
                    ("Morgoth", raw["morg"][common], MORGOTH)]
@@ -138,7 +177,7 @@ def main():
         ax.set_title(f"{axis.upper()} slowing\nn={len(idx)}, {int(y.sum())} positive", fontsize=palette.TITLE_PT)
         ax.legend(frameon=False, fontsize=palette.LEGEND_PT, loc="lower right", handlelength=1.0,
                   borderaxespad=0.2, labelspacing=0.35, handletextpad=0.5)
-    # Title in the Figure S7 caption, not in the image (Clinical Neurophysiology).
+    # Title in the Figure S6 caption, not in the image (Clinical Neurophysiology).
     fig.tight_layout()
     fig.savefig(FIG / "vanputten_panel_s7.png", dpi=300, bbox_inches="tight"); plt.close(fig)
 

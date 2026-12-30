@@ -177,7 +177,7 @@ def main():
     md.append("- region (focality dose-response): " + "; ".join(rl) + "\n")
 
     # ---------- D3 ant-post ----------
-    # Page-width and short: this is one of four panels stacked into Figure S8, and a tall narrow panel
+    # Page-width and short: this is one of four panels stacked into Figure S7, and a tall narrow panel
     # forces the whole composite to be scaled down to fit the page height, shrinking every panel's type.
     # At 2.55 in (D4 2.84, D6 2.7) the stack was 10.9 in and printed at 87%, taking every label under ~8.4 pt
     # below Elsevier's 7 pt floor; these heights keep S8 printing at full width.
@@ -192,7 +192,7 @@ def main():
     md += ["## D3 — anterior-posterior predominance", "- " + "; ".join(aa) + f"; anterior>posterior p={pap:.1e}\n"]
 
     # ---------- D4 persistence ----------
-    fig, ax = plt.subplots(1, 2, figsize=(7.1, 2.30))   # shorter for Figure S8; see D3
+    fig, ax = plt.subplots(1, 2, figsize=(7.1, 2.30))   # shorter for Figure S7; see D3
     ax[0].hist(d[d.clean_normal == True].prevalence, bins=40, alpha=.6, color=palette.NEUTRAL, density=True, label="clean-normal")  # noqa: E712
     ax[0].hist(d[d.slowing].prevalence, bins=40, alpha=.6, color=palette.ABNORMAL, density=True, label="report slowing")
     # Headroom above the tallest bar, and the rotated ACNS labels hang inside it. The "occasional" line sits at 1%,

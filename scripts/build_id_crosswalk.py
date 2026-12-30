@@ -25,7 +25,7 @@ def main():
         "eeg_id": man.eeg_id.astype(str),                 # convention B (per-recording; = channel_stage_features.bdsp_id)
         "patient_id": man.patient_id.astype(str),         # convention A (per-patient; = segment_features.bdsp_id)
         "eeg_datetime": man.eeg_datetime.astype(str),
-        "panel_set": man.get("panel_set", "none"),        # none / moe / occasionnoise
+        "panel_set": man.get("panel_set", "none"),        # none / moe
         "eeg_file": man[file_col].astype(str),            # where the EDF lives
         "report_note_name": man.get("report_note_name", ""),
         "clean_pair": man.get("clean_pair", False),

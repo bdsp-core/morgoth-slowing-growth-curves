@@ -19,15 +19,14 @@ so a code tag reconstructs the exact starting point.
 
 Pipeline: `scripts/120` → `88` (pairing) → `121` (backfill) → `124` (merge) → `125` (routing) → `126`
 (expansion) → `127` (panels) → **`129` (pre-flight resolve)** → **`130` (drop-and-replace → v6)**.
-**v6 = 27,524 EEGs**, `held_N:true`, `every_bids_row_resolved:true`: cohort 10,977 + expansion 10,233 +
+**v6 = 27,424 EEGs**, `held_N:true`, `every_bids_row_resolved:true`: cohort 10,977 + expansion 10,233 +
 backfill 2,535 + **replacement 1,918** (fresh resolvable rows that replaced the 1,918 unresolvable v5 rows,
-fully labeled+aged) + **panel 1,861** (OccasionNoise 100 + MoE 1,761). v5 was 27,524 before pre-flight. Panels carry `source_type` (edf_direct / mat_v73) + a **relative**
-`source_path` (`occasionnoise/<fid>.edf`, `moe/<event>.mat`) that the worker's `fetch_panel` resolves
+fully labeled+aged) + **panel 1,761** (MoE). v5 was 27,424 before pre-flight. (The 100-recording OccasionNoise panel was removed from both on 2026-12-30.) Panels carry `source_type` (edf_direct / mat_v73) + a **relative**
+`source_path` (e.g. `moe/<event>.mat`) that the worker's `fetch_panel` resolves
 against `PANEL_ROOT` (local dir or `s3://…`; staged/uploaded by `scripts/128` → fleet_launch.md §0b). Their
 loaders (`src/morgoth_slowing/io/panels.py`) featurize them through the SAME worker path; they do NOT block
-the main cohort run. Built by `scripts/{120,88,121,124,125,126}`. **Panels (OccasionNoise 100 + MoE)
-are appended by `scripts/127`** — their source files live in the scratchpad (OccasionNoise `moe/occ/edf/`,
-MoE `events_raw/`) until `scripts/128` stages them for upload. Schema-aligned columns present: `panel`, `panel_set`, `role`, `n_bytes`, `sha256`
+the main cohort run. Built by `scripts/{120,88,121,124,125,126}`. **Panels (MoE)
+are appended by `scripts/127`** — their source files live in the scratchpad (MoE `events_raw/`) until `scripts/128` stages them for upload. Schema-aligned columns present: `panel`, `panel_set`, `role`, `n_bytes`, `sha256`
 (the last two stamped at pull). Carries the report
 labels + de-identified text (§11) **and** the S3 routing the pull step needs:
 
@@ -80,13 +79,12 @@ auditable — a phantom-free candidate list up front, a usability verdict per EE
 eeg_id,patient_id,eeg_datetime,src,panel,panel_set,role,source_uri,bucket_key,format,n_bytes,sha256,expected_fs_hz,nearest_report_id,clean_pair,notes
 S0001111192519_20150613113205,S0001111192519,20150613113205,cohort,false,none,normal_ref,s3://…/raw/….edf,s3://run-bucket/edf/….edf,edf,124518400,3a7f…,200,R_88213,true,
 S0001111192519_20180922084500,S0001111192519,20180922084500,cohort,false,none,abnormal,s3://…/raw/….edf,s3://run-bucket/edf/….edf,edf,98230272,9c1b…,200,R_91007,true,same patient as row 1 — a SECOND EEG
-ON_0007_20190104101500,ON_0007,20190104101500,cohort,true,occasionnoise,panel,box:OccasionNoise/….edf,s3://run-bucket/edf/….edf,edf,60129542,f42a…,200,,false,18-expert panel; Part I/II re-read
 ```
 
 ## Build & freeze checklist
 
 1. Enumerate candidates: `cohort` + `expansion` recordings (SAP §3.1) and the `panel` EEGs
-   (OccasionNoise + MoE, `icare_*` excluded; SAP §3.6). Each EEG is one `eeg_id` = `{patient_id}_{eeg_datetime}`.
+   (MoE, `icare_*` excluded; SAP §3.6). Each EEG is one `eeg_id` = `{patient_id}_{eeg_datetime}`.
 2. **Compute the report↔EEG pairing up front** (nearest-in-time report per `eeg_id`; set
    `nearest_report_id` + `clean_pair`) and freeze it here — so labels are fixed before any analysis (SAP §3.3).
 3. Resolve `source_uri` for each; verify reachable; record `n_bytes` + `sha256`.

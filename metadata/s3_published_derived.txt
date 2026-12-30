@@ -22,12 +22,8 @@ labels_unified.parquet
 labels_unified_evidence.jsonl
 morgoth_intermittency.parquet
 n3_progress.jsonl
-occasion_expert_votes.parquet
-occasion_features.parquet
-occasion_morgoth_preds.parquet
 omop_ages.parquet
 omop_dob.parquet
-panel_v6_scores.parquet
 recording_labels.parquet
 recording_labels_sap.parquet
 recording_meta.parquet

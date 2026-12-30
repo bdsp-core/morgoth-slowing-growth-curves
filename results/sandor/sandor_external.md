@@ -47,7 +47,7 @@ score need not (and here cannot cleanly) separate an epileptiform label.
   stage-matched deviation. Then re-run the Morgoth-free detector.
 - **Get real ages** (cap ≥90) and **confirm the slowing labels** (is there an "AKS"/slowing rating, or is
   Sandor the intended dataset at all?).
-- Then evaluate our slowing detector against the confirmed slowing labels, exactly as on OccasionNoise.
+- Then evaluate our slowing detector against the confirmed slowing labels.
 
 ## Questions for MBW
 

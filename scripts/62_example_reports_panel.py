@@ -24,7 +24,7 @@ MANIFEST = "data/manifest/report_manifest_v6.parquet"
 # case, so it makes a misleading LENS-vs-report comparison.
 EXCLUDE_IDS = ("S0001121298232",)
 
-# The six recordings shown in Figures 4 and 5, PINNED.
+# The six recordings shown in Figures 3 and 4, PINNED.
 #
 # Why pin rather than re-search: the search ranks candidates on `peak_region`/`peak_region_z`, and the
 # normative grid gained four regions during the revision (7 -> 11: L/R anterior and L/R posterior, the split
@@ -97,7 +97,7 @@ PERIODIC = re.compile(r"\b(lpd|pled|lrda|periodic|triphasic|gpd|bipd)s?\b", re.I
 # 22cad20 excluded PERIODIC exemplars after a reviewer noted a focal example was LPDs rather than slowing.
 # That filter was too narrow: it names periodic patterns only, so a report whose impression reads "1) abundant
 # spike and slow wave discharges in the right posterior quadrant 2) focal slowing in the right posterior"
-# passed it, and that recording became Figure 4's marked focal panel -- a figure illustrating focal SLOWING
+# passed it, and that recording became Figure 3's marked focal panel -- a figure illustrating focal SLOWING
 # whose displayed segment is substantially epileptiform, in the same region.
 EPILEPTIFORM = re.compile(r"\b(spike|sharp wave|sharp-wave|polyspike|epileptiform|electrographic seizure)s?\b",
                           re.I)
@@ -384,7 +384,7 @@ def main():
         # rather than silently swapping in different patients, which is exactly the failure this pin exists
         # to prevent.
         print(f"WARNING: {len(missing)} pinned example(s) absent from description_recording "
-              f"({missing}); falling back to the automatic search, so Figures 4/5 will show DIFFERENT "
+              f"({missing}); falling back to the automatic search, so Figures 3/4 will show DIFFERENT "
               f"patients than the reviewed version.")
         used_ids, used_stages, used_regions = set(), [], set()
         for pool, band in [(foc, MARKED), (foc, MODERATE), (foc, MILD),
@@ -411,7 +411,7 @@ def main():
         report_impression_text, report_detail_text = curated_two_part(r.eeg_id, imp, det)
         recs.append(dict(eeg_id=r.eeg_id, isfoc=bool(isfoc), domstage=str(r.domstage), peakz=float(r.peakz),
                          age=float(r.age) if np.isfinite(r.age) else np.nan, sex=str(r.sex),
-                         # the claimed focal region (maps to a segment_deviation region) so Figure 4 can display
+                         # the claimed focal region (maps to a segment_deviation region) so Figure 3 can display
                          # the segment where THIS region peaks, not just the max whole-head-amount segment
                          peak_region=(str(r.peak_region) if isfoc and pd.notna(r.get("peak_region")) else None),
                          finding=finding, paragraph=paragraph, report_struct=report_structured(r),

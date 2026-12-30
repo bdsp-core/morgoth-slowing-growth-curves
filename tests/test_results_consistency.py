@@ -49,9 +49,9 @@ def test_manuscript_does_not_quote_superseded_gate_values():
     therefore failed on a manuscript that was correct.
 
     A proximity check ("a value near the word gate must match the table") does not work either, and the
-    attempt is recorded here so it is not retried: the SAME gate is legitimately benchmarked on THREE
-    datasets -- the internal report cohort (Table 6), ON-100, and SAI-100 -- with different and equally
-    correct AUROCs, and SS3.5 names both "van Putten" and "Morgoth" while being entirely about ON-100. Any
+    attempt is recorded here so it is not retried: the SAME gate is legitimately benchmarked on TWO
+    datasets -- the internal report cohort (Table 6) and SAI-100 -- with different and equally correct
+    AUROCs, and SS3.5 names both "van Putten" and "Morgoth" while being entirely about SAI-100. Any
     line-proximity rule flags that correct paragraph.
 
     What is actually checkable is the bug that bit: prose left quoting values the table has replaced. So pin
@@ -105,7 +105,7 @@ def test_every_referenced_figure_exists():
 
     Two shorthands in the prose are legitimate and must be resolved before checking, or the test fails on a
     correct manuscript: a run of panels is written `s4_d1,3,4,6.png` (one token, four files), and after a
-    full path is given once, sibling panels are named by BASENAME alone (`s0e_occasion_focal.png`).
+    full path is given once, sibling panels are named by BASENAME alone (`s0e_recording_focal.png`).
     """
     ms = MS.read_text()
     names = set()

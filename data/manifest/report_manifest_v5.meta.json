@@ -2,18 +2,18 @@
   "version": 5,
   "supersedes": "report_manifest_v4",
   "frozen_utc": "2026-07-11T09:07:27Z",
-  "n_eeg": 27524,
+  "n_eeg": 27424,
   "by_src": {
     "cohort": 12303,
     "expansion": 10706,
     "backfill": 2654,
-    "panel": 1861
+    "panel": 1761
   },
   "by_panel_set": {
     "none": 25663,
-    "moe": 1761,
-    "occasionnoise": 100
+    "moe": 1761
   },
-  "sha256": "1a46410e8ec13d395332f429df04e0f53a2a7696b3ea953f73039e987e00fad9",
-  "panel_format_todo": "OccasionNoise EDF header fix; v7.3 .mat h5py loader; fetch full MoE .mat set"
+  "sha256": "b7bed4de30f25bdbfb69d04a616d96e8def191722b683ae5848cb2d50173ee2e",
+  "panel_format_todo": "v7.3 .mat h5py loader; fetch full MoE .mat set",
+  "revision": "2026-12-30: the 100-recording OccasionNoise panel was removed from this manifest (rows dropped, column occasion_category dropped); counts and sha256 updated"
 }

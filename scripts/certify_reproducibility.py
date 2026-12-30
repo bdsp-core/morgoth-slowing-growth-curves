@@ -68,7 +68,7 @@ CLASSIFIED = {
     "verify_fresh_install": "a VERIFIER, not a producer - re-runs every producer with only git + S3 and diffs",
     "export_journal_figures": "an EXPORT tool - composes the committed figures' vector panels into the upload "
                               "PDF/TIFF set; produces no new result",
-    "screen_generalized_exemplars": "a SELECTION tool - ranks candidate Figure 5 exemplars so a pin can be "
+    "screen_generalized_exemplars": "a SELECTION tool - ranks candidate Figure 4 exemplars so a pin can be "
                                     "chosen; run by hand when an example is challenged, not part of the build",
 }
 
@@ -124,12 +124,7 @@ def check_producers(ms: str) -> dict:
 
 # Values that are parameters, section refs, DOIs or literature citations rather than measurements this
 # repo produces. Each entry must say WHY, so this cannot quietly become a place to bury a real mismatch.
-LITERATURE = {
-    "0.585": "epileptiform-discharge kappa from the ON-100 panel publication, not computed here",
-    "0.739": "epileptiform-discharge kappa from the ON-100 panel publication, not computed here",
-    "0.563": "intra-rater self-consistency from the ON-100 panel publication, not computed here",
-    "0.642": "intra-rater self-consistency from the ON-100 panel publication, not computed here",
-}
+LITERATURE: dict[str, str] = {}
 
 
 def check_numbers(ms: str) -> dict:

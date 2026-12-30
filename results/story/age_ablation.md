@@ -5,17 +5,17 @@ Abnormal recordings are ~17 y older than clean-normals, and chronological age is
 | axis | arm | test set | AUROC [95% CI] | n | positives |
 |---|---|---|---|---|---|
 | focal | age-only | report-test | 0.591 [0.568, 0.613] | 2,989 | 989 |
-| focal | age-only | ON-100 | 0.661 [0.492, 0.820] | 95 | 14 |
+| focal | age-only | SAI-100 | 0.552 [0.413, 0.689] | 100 | 26 |
 | focal | deviation-only | report-test | 0.738 [0.719, 0.757] | 2,989 | 989 |
-| focal | deviation-only | ON-100 | 0.912 [0.836, 0.971] | 95 | 14 |
+| focal | deviation-only | SAI-100 | 0.941 [0.890, 0.981] | 100 | 26 |
 | focal | deviation+age | report-test | 0.737 [0.719, 0.757] | 2,989 | 989 |
-| focal | deviation+age | ON-100 | 0.920 [0.851, 0.973] | 95 | 14 |
+| focal | deviation+age | SAI-100 | 0.938 [0.885, 0.979] | 100 | 26 |
 | generalized | age-only | report-test | 0.610 [0.585, 0.636] | 2,989 | 625 |
-| generalized | age-only | ON-100 | 0.712 [0.551, 0.866] | 95 | 17 |
+| generalized | age-only | SAI-100 | 0.658 [0.525, 0.780] | 100 | 24 |
 | generalized | deviation-only | report-test | 0.710 [0.687, 0.732] | 2,989 | 625 |
-| generalized | deviation-only | ON-100 | 0.925 [0.870, 0.970] | 95 | 17 |
+| generalized | deviation-only | SAI-100 | 0.930 [0.865, 0.979] | 100 | 24 |
 | generalized | deviation+age | report-test | 0.717 [0.694, 0.739] | 2,989 | 625 |
-| generalized | deviation+age | ON-100 | 0.937 [0.886, 0.977] | 95 | 17 |
+| generalized | deviation+age | SAI-100 | 0.928 [0.861, 0.978] | 100 | 24 |
 
 ## Age-stratified (deviation+age, report-test)
 
@@ -47,13 +47,13 @@ Within a decade band age barely varies, so a shortcut has little to exploit; if 
 | axis | test set | AUROC raw | AUROC age-matched | n |
 |---|---|---|---|---|
 | focal | report-test | 0.737 | 0.708 | 2,989 |
-| focal | ON-100 | 0.920 | 0.898 | 95 |
+| focal | SAI-100 | 0.938 | 0.928 | 100 |
 | generalized | report-test | 0.717 | 0.684 | 2,989 |
-| generalized | ON-100 | 0.937 | 0.944 | 95 |
+| generalized | SAI-100 | 0.928 | 0.876 | 100 |
 
 ## Verdict
 
 - **focal, report-test** — age alone 0.591; deviation alone 0.738; deviation+age 0.737. Dropping age costs -0.001; the deviation field adds +0.147 over age alone.
-- **focal, ON-100** — age alone 0.661; deviation alone 0.912; deviation+age 0.920. Dropping age costs +0.008; the deviation field adds +0.251 over age alone.
+- **focal, SAI-100** — age alone 0.552; deviation alone 0.941; deviation+age 0.938. Dropping age costs -0.004; the deviation field adds +0.390 over age alone.
 - **generalized, report-test** — age alone 0.610; deviation alone 0.710; deviation+age 0.717. Dropping age costs +0.007; the deviation field adds +0.100 over age alone.
-- **generalized, ON-100** — age alone 0.712; deviation alone 0.925; deviation+age 0.937. Dropping age costs +0.012; the deviation field adds +0.213 over age alone.
+- **generalized, SAI-100** — age alone 0.658; deviation alone 0.930; deviation+age 0.928. Dropping age costs -0.003; the deviation field adds +0.273 over age alone.

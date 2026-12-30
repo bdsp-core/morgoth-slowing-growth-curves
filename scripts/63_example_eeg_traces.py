@@ -1,4 +1,4 @@
-"""Manuscript Figure 4 — six example recordings (3 focal | 3 generalized), each shown as the ACTUAL 10-second
+"""Manuscript Figures 3-4 (+ S9) — six example recordings (3 focal | 3 generalized), each shown as the ACTUAL 10-second
 EEG segment (double-banana longitudinal bipolar montage) with our brief + full automated report and the
 clinical report's structured descriptors, laid out as a 3x2 panel.
 
@@ -289,7 +289,7 @@ def main():
         # instead of after someone prints it. Pairing the LENS and report text in two columns (rather than
         # four stacked blocks) is what buys the room: it roughly halves the text height AND puts each
         # comparison side by side, which is the claim the figure is making.
-        # BOTH comparisons ride with the trace, as the Figure 4/5 captions state: LENS's brief finding against
+        # BOTH comparisons ride with the trace, as the Figure 3/4 captions state: LENS's brief finding against
         # the report's impression, and LENS's detailed paragraph against the report's description. Carrying
         # the detailed pair is affordable now only because each figure holds two examples, not three; with
         # three, the four text blocks forced the figure to ~12 in and the journal's shrink-to-fit pulled every

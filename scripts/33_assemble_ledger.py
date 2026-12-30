@@ -31,7 +31,7 @@ MIN_USABLE_SEGMENTS = int(os.environ.get("MIN_USABLE_SEGMENTS", "20"))
 MIN_USABLE_FRACTION = float(os.environ.get("MIN_USABLE_FRACTION", "0.20"))
 
 LABELS = ["eeg_id", "is_abnormal", "has_focal_slow", "has_gen_slow", "clean_normal", "focal_side",
-          "focal_region", "focal_band", "gen_topography", "gen_band", "clean_pair", "panel_set", "occasion_category"]
+          "focal_region", "focal_band", "gen_topography", "gen_band", "clean_pair", "panel_set"]
 META_KEEP = ["eeg_id", "patient_id", "src", "panel", "panel_set", "source_type", "age", "sex", "bids_task"]
 
 

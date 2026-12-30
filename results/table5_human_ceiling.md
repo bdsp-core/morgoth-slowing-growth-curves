@@ -1,25 +1,25 @@
-# Table 5 — Inter-rater reliability and the human ceiling (SAP §10), RE-RUN on v6
+# Table S2 — Inter-rater reliability and the human ceiling for slowing (SAI-100)
 
-Independent panel: **100 EEGs x 18 electroencephalographers**. These EEGs were featurized by the v6 fleet and scored with the v6 gate; nothing here touches report-derived labels, so this analysis was structurally immune to the report-label bug that invalidated the detection claims (SAP §3.4/§3.5).
+External panel: **100 EEGs**, each read by **11** of a pool of **14** electroencephalographers (SCORE-AI validation set). Calls are focal and generalized non-epileptiform abnormality (slowing). Majority = mean vote >= 0.5, recomputed from the individual reader columns, as in the SAI-100 detection figure.
 
-## The ceiling (a property of the raters, not of our pipeline)
+## The ceiling (a property of the readers, not of our pipeline)
 
-| axis | Fleiss kappa | prevalence by expert majority |
-|---|---|---|
-| focal slowing | **0.373** | 12/100 |
-| generalized slowing | **0.450** | 18/100 |
+| axis | Fleiss kappa | positive by expert majority | average reader balanced accuracy vs peers (LOO) |
+|---|---|---|---|
+| focal slowing | **0.428** | 26/100 | 0.803 (14 readers) |
+| generalized slowing | **0.470** | 24/100 | 0.785 (14 readers) |
 
-Slowing is the *least* reliable judgement these experts make. Both values reproduce the previously published figures exactly.
+SAI-100 has one reading per reader, so test-retest self-consistency is not measurable on this panel.
 
-## Our v6 gate against the panel
+## Scores against the panel
 
-| score                 |   AUROC vs expert majority |   Spearman rho vs PROPORTION of experts |       p |
-|:----------------------|---------------------------:|----------------------------------------:|--------:|
-| Morgoth p_generalized |                      0.86  |                                   0.609 | 1.7e-11 |
-| Morgoth p_focal       |                      0.904 |                                   0.635 | 1.4e-12 |
+AUROC against the expert majority; Spearman rho against the PROPORTION of readers who called slowing (conspicuity to trained readers). Non-circular: scored against reader votes, never report labels.
 
-The Spearman column is the **conspicuity** result: our score tracks *how many experts saw the slowing*, which is the evidence the 'readers under-report slowing' argument actually rests on. It is non-circular (scored against expert votes, never report labels).
-
-## P7 — do we MEET the ceiling?
-
-**No.** Ranking and calibration are different claims. Our gate out-RANKS the experts (AUROC above), but at an operating point chosen leave-one-out it achieves balanced accuracy **0.748 (focal)** and **0.757 (generalized)** against a between-rater ceiling of **0.795** and **0.809**. P7 is therefore **FALSIFIED** (see `results/table4_predictions.md`).
+| axis | score | AUROC vs majority | Spearman rho vs reader proportion | p | n |
+|---|---|---|---|---|---|
+| focal | LENS | 0.930 | +0.761 | 4.2e-20 | 100 |
+| focal | SCORE-AI | 0.878 | +0.687 | 3.1e-15 | 100 |
+| focal | Morgoth gate | 0.976 | +0.666 | 4.0e-14 | 100 |
+| generalized | LENS | 0.908 | +0.697 | 7.9e-16 | 100 |
+| generalized | SCORE-AI | 0.931 | +0.758 | 7.1e-20 | 100 |
+| generalized | Morgoth gate | 0.951 | +0.719 | 3.4e-17 | 100 |

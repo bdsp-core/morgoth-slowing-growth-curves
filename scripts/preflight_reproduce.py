@@ -26,7 +26,7 @@ PREFIX = ["data/derived/", "data/manifest/", "data/raw/", "results/", "figures/"
 # segment_deviation is satisfied by the figure cache for the results tier
 CACHE_SATISFIES = {"segment_deviation", "segment_deviation/"}
 # Things the table names that are not files (prose, or an upstream dataset referenced by description).
-NOT_A_PATH = re.compile(r"^(scripts?/|—|-|source EDFs|SAI-100|ON-100|gate tables|manifest|panel|"
+NOT_A_PATH = re.compile(r"^(scripts?/|—|-|source EDFs|SAI-100|gate tables|manifest|panel|"
                         r"expert|votes|band_dtr|\.\.\.)", re.I)
 
 
@@ -69,14 +69,11 @@ def resolve(token: str) -> tuple[bool, str]:
 
 
 # Inputs whose CARDINALITY matters, not just their existence. A partially-synced panel silently changes
-# results rather than failing: Table S2 recomputed on 60 of 100 ON-100 sidecars gave Morgoth AUROC 0.895
-# instead of 0.86, which looked like a discrepancy in the paper and was really a half-finished download.
+# results rather than failing: a table recomputed on 60 of 100 panel partitions once gave a different AUROC
+# from the paper's, which looked like a discrepancy and was really a half-finished download.
 COVERAGE = [
-    ("ON-100 segment_master partitions", "data/derived/segment_master/eeg_id=ON_*", 100),
-    ("ON-100 .done sidecars", "data/derived/segment_master/_done/ON_*.done", 100),
-    ("ON-100 segment_summary partitions", "data/derived/segment_summary/eeg_id=ON_*", 100),
-    ("ON-100 deviation partitions", "data/derived/segment_deviation/eeg_id=ON_*", 100),
-    ("SAI-100 segment_master partitions", "data/derived/segment_master/eeg_id=SB_*", 98),
+    ("SAI-100 segment_master partitions", "data/derived/segment_master/eeg_id=SB_*", 100),
+    ("SAI-100 segment_summary partitions", "data/derived/segment_summary/eeg_id=SB_*", 100),
 ]
 
 

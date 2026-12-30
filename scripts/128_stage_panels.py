@@ -1,6 +1,6 @@
 """Step 3b — stage the panel EEG source files into ONE canonical tree so they resolve on the fleet.
 
-The manifest gives every panel row a RELATIVE `source_path` (occasionnoise/<fid>.edf, moe/<event>.mat)
+The manifest gives every panel row a RELATIVE `source_path` (e.g. moe/<event>.mat)
 that the worker resolves against `PANEL_ROOT` (scripts/31 `fetch_panel`). This script copies the panel
 files out of the local scratchpad (where they were downloaded/repaired) into `<stage>/` under exactly
 those relative paths, so the SAME tree is:

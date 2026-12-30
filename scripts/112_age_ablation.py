@@ -46,6 +46,29 @@ m54 = _load("m54", "scripts/54_single_model_train_eval.py")
 m55 = _load("m55", "scripts/55_recording_model.py")
 
 
+def sai100_set():
+    """SAI-100 recordings as m55.aggregate rows (all segments, as the external validation scores them), with
+    y_focal / y_gen = the expert-vote majority recomputed from the individual expert columns."""
+    sv = _load("sv", "scripts/sandor100_external_validation.py")      # sets its m53.SEG_CAP to all segments
+    sv._require_all_partitions()
+    age_of = sv._ages(); parts = []
+    for out in sorted(sv.SM.glob("eeg_id=SB_*")):
+        eid = out.name.split("=")[1]; key = f"ID{int(eid.split('_')[1]):03d}"
+        sf = sv.m53.seg_feats(eid, age_of.get(key, np.nan))
+        if sf is None or sf.empty:
+            continue
+        sf["eeg_id"] = eid; sf["dataset"] = "sai100"; sf["split"] = "test"; sf["y_focal"] = np.nan; sf["y_gen"] = np.nan
+        parts.append(sf)
+    R = m55.aggregate(pd.concat(parts, ignore_index=True))
+    for axis, ylab in [("focal", "y_focal"), ("generalized", "y_gen")]:
+        d = sv._panel(axis)
+        wide = d.set_index(d.file_name.astype(str).str.strip())[[c for c in d.columns if c.startswith("expert_")]]
+        maj = (wide.apply(pd.to_numeric, errors="coerce").mean(axis=1) >= 0.5).astype(int)
+        maj.index = [f"SB_{int(k[2:]):03d}" for k in maj.index]
+        R[ylab] = R.index.map(maj)
+    return R[R.y_focal.notna() & R.y_gen.notna()]
+
+
 def boot_auc(y, s, n=2000, seed=0):
     """Recording-level bootstrap CI, matching the rest of the paper."""
     y, s = np.asarray(y), np.asarray(s)
@@ -109,18 +132,10 @@ def main() -> None:
     tr = R[(R.dataset == "report") & (R.split == "train")]
     rt = R[(R.dataset == "report") & (R.split == "test")]
 
-    # ON-100 carries no report labels (y_focal/y_gen are NaN for every ON_ row); its ground truth is the
-    # expert-vote majority, exactly as scripts/55 builds it. Attach that so the external arms -- which is
-    # where the reviewer's age-matching question actually bites -- can run at all.
-    on = R[R.index.astype(str).str.startswith("ON_")].copy()
-    V = pd.read_parquet("data/derived/occasion_expert_votes.parquet")
-    for tag, mx in [("focal", "FN"), ("generalized", "GN")]:
-        w = V.dropna(subset=[f"r1.{mx}"]).pivot_table(index="fid", columns="rater", values=f"r1.{mx}")
-        w.index = [f"ON_{int(i)}" for i in w.index]
-        keep = w.index.intersection(on.index)
-        on.loc[keep, f"y_{'focal' if tag == 'focal' else 'gen'}"] = (w.loc[keep].mean(axis=1) >= 0.5).astype(int)
-    on = on[on.y_focal.notna() & on.y_gen.notna()]
-
+    # SAI-100 carries no report labels; its ground truth is the expert-vote majority, recomputed from the
+    # individual expert columns exactly as sandor100_external_validation does. Attach that so the external
+    # arms -- which is where the reviewer's age-matching question actually bites -- can run at all.
+    ext = sai100_set()
     arms = {"age-only": lambda base: ["age"],
             "deviation-only": lambda base: list(base),
             "deviation+age": lambda base: list(base) + ["age"]}
@@ -128,7 +143,7 @@ def main() -> None:
     for tag, base, ylab in [("focal", FOC, "y_focal"), ("generalized", AMT, "y_gen")]:
         for arm, pick in arms.items():
             cols = pick(base)
-            for setname, te in [("report-test", rt), ("ON-100", on)]:
+            for setname, te in [("report-test", rt), ("SAI-100", ext)]:
                 if not len(te) or te[ylab].nunique() < 2:
                     continue
                 s = fit_score(tr, te, cols, ylab)
@@ -158,7 +173,7 @@ def main() -> None:
     matched = []
     for tag, base, ylab in [("focal", FOC, "y_focal"), ("generalized", AMT, "y_gen")]:
         cols = list(base) + ["age"]
-        for setname, te in [("report-test", rt), ("ON-100", on)]:
+        for setname, te in [("report-test", rt), ("SAI-100", ext)]:
             if not len(te) or te[ylab].nunique() < 2:
                 continue
             s = fit_score(tr, te, cols, ylab)
@@ -196,7 +211,7 @@ def main() -> None:
 
     L += ["", "## Verdict", ""]
     for axis in ("focal", "generalized"):
-        for ts in ("report-test", "ON-100"):
+        for ts in ("report-test", "SAI-100"):
             ao, do, da = g(axis, "age-only", ts), g(axis, "deviation-only", ts), g(axis, "deviation+age", ts)
             if ao is None or do is None or da is None:
                 continue

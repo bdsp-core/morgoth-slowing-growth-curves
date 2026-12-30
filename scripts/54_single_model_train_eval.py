@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
-"""ONE Morgoth-free model — step 2: train (v1 broadcast, v2 MIL) on report, test on report / occasion / MoE.
-
+"""ONE Morgoth-free model (LENS) — step 2: train (v1 broadcast, v2 MIL) on report-train, test on report-test.
 Segment-level, two heads (focal <- FOC features; generalized <- AMT features), trained ONLY on report-train
 segments. Two label strategies:
   v1 broadcast : every segment inherits its recording's report label; L2 logistic.
   v2 MIL       : broadcast init, then iteratively relabel each POSITIVE recording's positive segments to its
                  top-k by current score (MIL-EM) — focuses positive supervision on the segments that show
                  the finding, which matters for intermittent focal slowing.
-EEG-level answer = top-k mean of segment scores (k=5, the §1b winner); a single clip (MoE) = its segment score.
-
-Evaluated on THREE held-out sets, none seen in training:
-  report-test  (report labels, single scorer)
-  OccasionNoise + MoE (expert-panel labels; our model vs Morgoth vs experts on the same axes, % under curve)
-
-Writes results/story/s0d_single_model.md + figures/story/s0d_single_{occasion,moe}_{focal,generalized}.png
+EEG-level answer = top-k mean of segment scores (k=20, see K below); a single clip (MoE) = its segment score.
+Internal evaluation is on the held-out report-test split (report labels). The external expert-panel
+evaluation (SAI-100: LENS vs SCORE-AI vs Morgoth vs experts) is scripts/sandor100_external_validation.py,
+which reuses the heads trained here.
+Writes results/story/s0d_single_model.md
 Run: PYTHONPATH=src MPLBACKEND=Agg python3 scripts/54_single_model_train_eval.py
 """
 from __future__ import annotations
@@ -28,12 +25,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import roc_curve, roc_auc_score, precision_recall_curve, average_precision_score
 
-m49 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m49", "scripts/49_occasion_allstage_localized.py"))
-importlib.util.spec_from_file_location("m49", "scripts/49_occasion_allstage_localized.py").loader.exec_module(m49)
+shared = importlib.util.module_from_spec(importlib.util.spec_from_file_location("shared", "scripts/lens_shared.py"))
+importlib.util.spec_from_file_location("shared", "scripts/lens_shared.py").loader.exec_module(shared)
 m45 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m45", "scripts/45_moe_section0.py"))
 importlib.util.spec_from_file_location("m45", "scripts/45_moe_section0.py").loader.exec_module(m45)
-m46 = m49.m46
-FEATS = m49.FEATS; FOC_F = m49.FOC_F
+FEATS = shared.FEATS; FOC_F = shared.FOC_F
 AMT = [f"amt_{ft}" for ft in FEATS] + ["age"]
 FOC = [f"{p}_{ft}" for ft in FOC_F for p in ("peak", "foc", "asym")] + ["age"]
 # Recording score = mean of the top-K segment scores. Raised 5 -> 20 after the round-1 review asked for
@@ -41,7 +37,7 @@ FOC = [f"{p}_{ft}" for ft in FOC_F for p in ("peak", "foc", "asym")] + ["age"]
 # report-test split and externally, but SEG_CAP caps each recording at 80 sampled segments (median 40), so
 # beyond ~k=30 the "top-k mean" quietly degenerates into the plain mean for most recordings. k=20 keeps
 # >=90% of recordings with at least k segments, so it remains a genuine top-k, and takes most of the gain.
-# Chosen on the internal split and on that feasibility bound, never on ON-100 or SAI-100.
+# Chosen on the internal split and on that feasibility bound, never on the external SAI-100 panel.
 K = int(os.environ.get("TOPK", "20"))
 FIG = Path("figures/story"); RES = Path("results/story")
 from morgoth_slowing.viz.palette import MORGOTH, OURS, OURS_ALT
@@ -77,22 +73,16 @@ def train_mil(seg, cols, ylab, k=K, iters=3):
     return h
 
 
-def expert_and_morgoth(name):
-    """(vote_matrix indexed by eeg_id, morgoth_score series) for occasion or moe, per axis."""
+def expert_and_morgoth(name="moe"):
+    """(vote_matrix indexed by eeg_id, morgoth_score series) for the MoE clip panel, per axis. (MoE is not part
+    of the manuscript; the external panel there is SAI-100, scored in scripts/sandor100_external_validation.py.)"""
+    if name != "moe":
+        raise ValueError(f"unknown panel {name!r}: only 'moe' is built here")
     head = pd.read_parquet("data/derived/gate_eeg_level_rerun.parquet").drop_duplicates("eeg_id").set_index("eeg_id")
     out = {}
-    if name == "occasion":
-        V = pd.read_parquet("data/derived/occasion_expert_votes.parquet")
-        M = pd.read_parquet("data/derived/occasion_morgoth_preds.parquet")
-        for ax, mx in [("focal", "FN"), ("generalized", "GN")]:
-            wide = V.dropna(subset=[f"r1.{mx}"]).pivot_table(index="fid", columns="rater", values=f"r1.{mx}")
-            wide.index = [f"ON_{int(i)}" for i in wide.index]
-            morg = M[M.axis == mx].set_index("fid").M_pred; morg.index = [f"ON_{int(i)}" for i in morg.index]
-            out[ax] = (wide, morg)
-    else:
-        for ax, cat, hc in [("focal", "focalslowing", "p_focal"), ("generalized", "genslowing", "p_generalized")]:
-            wide = m45.build_matrix(cat); wide.index = [f"MOE_{e}" for e in wide.index]
-            out[ax] = (wide, head[hc])
+    for ax, cat, hc in [("focal", "focalslowing", "p_focal"), ("generalized", "genslowing", "p_generalized")]:
+        wide = m45.build_matrix(cat); wide.index = [f"MOE_{e}" for e in wide.index]
+        out[ax] = (wide, head[hc])
     return out
 
 
@@ -133,8 +123,8 @@ def main():
     def eeg_scores(sub, scorecol):
         return sub.groupby("eeg_id")[scorecol].apply(lambda v: np.sort(v.values)[::-1][:K].mean())
 
-    md = ["# ONE Morgoth-free model — trained on report, tested on report / occasion / MoE\n",
-          "Segment-level, two heads, trained ONLY on report-train. EEG answer = top-5 mean of segment scores "
+    md = ["# ONE Morgoth-free model — trained on report-train, tested on report-test\n",
+          f"Segment-level, two heads, trained ONLY on report-train. EEG answer = top-{K} mean of segment scores "
           "(a single clip = its segment). v1 = broadcast labels; v2 = MIL (top-k relabelling).\n",
           "| test set | axis | model | AUROC | AP | % experts under ROC | % under PR |",
           "|---|---|---|---|---|---|---|"]
@@ -148,58 +138,8 @@ def main():
             md.append(f"| report-test | {tag} | {ver} | {roc_auc_score(y, es):.3f} | "
                       f"{average_precision_score(y, es):.3f} | – | – |")
 
-    # ---- external panel: our model vs Morgoth vs experts (MoE cut from the story) ----
-    for ds in ["occasion"]:
-        em = expert_and_morgoth(ds)
-        for tag in ["focal", "generalized"]:
-            wide, morg = em[tag]
-            sub = S[S.dataset == ds]
-            keep_eeg = wide.index.intersection(sub.eeg_id.unique())
-            wide = wide.loc[keep_eeg]
-            y = (wide.mean(axis=1) >= 0.5).astype(int)
-            pts = m46.expert_points(wide)
-            fig, (a0, a1) = plt.subplots(1, 2, figsize=(7.1, 2.96)); a0.plot([0, 1], [0, 1], "--", color="#ccc", lw=1)
-            best = None
-            for ver, col, cc in [("Morgoth", None, C_MORG), ("LENS-v1", "v1", OURS_ALT), ("LENS-v2", "v2", C_OURS)]:
-                if ver == "Morgoth":
-                    s = morg.reindex(keep_eeg).values
-                else:
-                    es = eeg_scores(sub, f"{col}_{tag}").reindex(keep_eeg); s = es.values
-                ok = np.isfinite(s) & np.isfinite(y.values)
-                cur = panel_curve(a0, y.values[ok], s[ok], pts, cc, ver)
-                lo, hi = boot_ci(y.values[ok], s[ok])
-                a0.plot(cur["fpr"], cur["tpr"], color=cc, lw=2.4, label=f"{ver}  {cur['auc']:.2f} [{lo:.2f}\u2013{hi:.2f}]\n{round(cur['ur']*len(pts)/100)}/{len(pts)} experts under")
-                a1.plot(cur["rec"], cur["prec"], color=cc, lw=2.4, label=f"{ver}  AP {cur['ap']:.2f}\n{round(cur['up']*len(pts)/100)}/{len(pts)} experts under")
-                md.append(f"| {ds} | {tag} | {ver} | {cur['auc']:.3f} [{lo:.3f}, {hi:.3f}] | {cur['ap']:.3f} | "
-                          f"{cur['ur']:.0f}% | {cur['up']:.0f}% |")
-            for r, p in pts.items():
-                a0.plot(p["fpr"], p["tpr"], "o", ms=4.5, mfc="#999", mec="k", mew=.3, alpha=.7)
-                if np.isfinite(p["precision"]):
-                    a1.plot(p["recall"], p["precision"], "o", ms=4.5, mfc="#999", mec="k", mew=.3, alpha=.7)
-            a0.plot([], [], "o", mfc="#999", mec="k", label=f"{len(pts)} experts")
-            a1.axhline(y.mean(), ls="--", color="#ccc", lw=1)
-            # One shared style for the whole ROC/PRC family (Figures 2, 3, S3, S7): square axes, the same
-            # ticks and decimals, the same type ladder. See palette.style_roc.
-            palette.style_roc(a0)
-            palette.style_roc(a1, xlabel="recall", ylabel="precision")
-            a0.set_title(f"{tag.upper()} — ROC", fontsize=palette.TITLE_PT)
-            a1.set_title(f"{tag.upper()} — PRC", fontsize=palette.TITLE_PT)
-            a0.legend(frameon=False, fontsize=palette.LEGEND_PT, loc="lower right", handlelength=1.0,
-                  borderaxespad=0.2, labelspacing=0.35, handletextpad=0.5)
-            # PRC curves live along the TOP of the panel, so an upper-right legend overprints them
-            # (round-1 render: the LENS-v2 entry was struck through by its own curve). Bottom-left is empty.
-            a1.legend(frameon=False, fontsize=palette.LEGEND_PT, handlelength=1.0, borderaxespad=0.2,
-                  labelspacing=0.35, handletextpad=0.5, loc="lower left")
-            for a in (a0, a1):
-                a.set_xlim(-.02, 1.02); a.set_ylim(-.02, 1.02)
-            # Title in the caption, not in the image (Clinical Neurophysiology). The subplot titles still
-            # carry the axis identity (GENERALIZED/FOCAL - ROC/PRC), and dropping the suptitle buys the
-            # height that keeps the two-panel Figure 2 composite inside a printed page.
-            fig.tight_layout()
-            fig.savefig(FIG / f"s0d_single_{ds}_{tag}.png", dpi=300, bbox_inches="tight"); plt.close(fig)
-
     (RES / "s0d_single_model.md").write_text("\n".join(md))
-    print("\n".join(md)); print("\nwrote results/story/s0d_single_model.md + figures/story/s0d_single_*.png")
+    print("\n".join(md)); print("\nwrote results/story/s0d_single_model.md")
 
 
 if __name__ == "__main__":

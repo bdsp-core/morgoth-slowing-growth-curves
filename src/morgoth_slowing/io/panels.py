@@ -1,14 +1,13 @@
 """Panel EEG loaders so the expert-panel recordings featurize through the SAME pipeline as BDSP recordings.
 
-Two non-BIDS sources (SAP §3.6):
-  OccasionNoise — full ~50-min EDFs whose headers declare one stray byte before the data block (pyedflib
-                  rejects the 00.00.00 startdate); `read_occasion_edf` repairs the header + reads via MNE.
+Two non-BIDS source types (SAP §3.6):
+  edf_direct    — full-length panel EDFs, whose headers may declare one stray byte before the data block
+                  (pyedflib rejects the 00.00.00 startdate); `read_panel_edf` repairs the header + reads via MNE.
   MoE           — one 15-s referential segment per event, stored as MATLAB v7.3 (HDF5); `read_moe_mat`
                   reads it via h5py.
 
 Both return `(data (n_samp, n_ch) µV, channel_names, fs)` matching `io.edf.load_edf_referential` so the
-worker's bipolar/feature/stage/gate path is unchanged. Lifted from scripts/93 (OccasionNoise) + scripts/97
-(MoE), which validated them in the Phase-A / MoE analyses.
+worker's bipolar/feature/stage/gate path is unchanged.
 """
 from __future__ import annotations
 import re
@@ -36,8 +35,8 @@ def _repair_edf(path):
     return out
 
 
-def read_occasion_edf(path):
-    """OccasionNoise EDF -> (data µV (n_samp, 19), NEEDED, 200.0, age, sex)."""
+def read_panel_edf(path):
+    """Panel EDF -> (data µV (n_samp, 19), NEEDED, 200.0, age, sex)."""
     import mne, warnings
     warnings.filterwarnings("ignore")
     path = _repair_edf(path)
@@ -45,7 +44,7 @@ def read_occasion_edf(path):
     raw.rename_channels({c: RENAME.get(c.strip(), c.strip()) for c in raw.ch_names})
     missing = [c for c in NEEDED if c not in raw.ch_names]
     if missing:
-        raise RuntimeError(f"OccasionNoise {Path(path).name}: missing channels {missing}")
+        raise RuntimeError(f"panel EDF {Path(path).name}: missing channels {missing}")
     raw.pick(NEEDED)
     if abs(raw.info["sfreq"] - 200.0) > 1e-6:
         raw.resample(200.0, verbose="ERROR")

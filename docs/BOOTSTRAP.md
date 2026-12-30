@@ -8,9 +8,9 @@ per-machine: (a) the Morgoth model + checkpoints (separate repos, ~500 MB), (b) 
 ## What's already in the repo (arrives with `git pull`)
 - All run-control code: worker `scripts/31`, ledger `scripts/33`, verify `scripts/32`, pre-flight
   `scripts/129`/`130`, panel staging `scripts/128`, canonical IO `src/morgoth_slowing/io/canonical.py`.
-- **The frozen launch manifest** `data/manifest/report_manifest_v6.parquet` (tracked; 27,524 EEGs) + its
+- **The frozen launch manifest** `data/manifest/report_manifest_v6.parquet` (tracked; 27,424 EEGs) + its
   `.meta.json` (sha256) + `preflight_resolution.parquet` + `manifest_rejects.parquet`.
-- Reproducibility anchor `docs/run_manifest_index.md` (v6 sha256 = `8ac7a552…`), run order
+- Reproducibility anchor `docs/run_manifest_index.md` (v6 sha256 = `8bc398ef…`), run order
   `docs/fleet_launch.md`, deps `docs/fleet_dependencies.md`, readiness `docs/RUN_READINESS.md`.
 - `requirements.txt` (worker deps only — no torch/timm; those live in Morgoth's venv, §2), `scripts/shims/` (pyhealth shim +
   eeg_level_wrap).
@@ -66,12 +66,12 @@ export RCLONE_BIN=$(which rclone)
 python -c "import json,hashlib;p='data/manifest/report_manifest_v6.parquet';\
 h=hashlib.sha256(open(p,'rb').read()).hexdigest();\
 print('OK' if h==json.load(open(p+'.meta.json'))['sha256'] else 'MISMATCH', h)"
-# expect: OK 8ac7a552d5144e1cc424f74d512d4c3a0c23cb13ce875f8710dc2b65ae912b4d
+# expect: OK 8bc398ef3264faaaa6b0b03721ae0a85c833c753ff393db8a6f02a6150fa1459
 ```
 
 ### 5. Panels (only for the panel subset; main cohort run does not need them)
 Uploaded to the **credentialed** bucket `s3://bdsp-opendata-credentialed/morgoth-slowing/panels/`
-(occasionnoise/*.edf + moe/*.mat). Point the worker straight at it:
+(moe/*.mat). Point the worker straight at it:
 ```bash
 export PANEL_ROOT=s3://bdsp-opendata-credentialed/morgoth-slowing/panels   # worker fetch_panel pulls per-file
 # credentialed bucket -> the box needs write-less READ creds for it (AWS_ACCESS_KEY_ID/SECRET or an

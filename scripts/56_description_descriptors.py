@@ -159,7 +159,7 @@ def one(eid):
 def main():
     lab = pd.read_parquet("data/derived/recording_labels_sap.parquet").drop_duplicates("eeg_id")
     ids = [i for i in lab[(lab.clean_pair == True) &                                       # noqa: E712
-                          (~lab.eeg_id.astype(str).str.startswith(("MOE_", "ON_")))].eeg_id
+                          (~lab.eeg_id.astype(str).str.startswith("MOE_"))].eeg_id
            if os.path.exists(f"{DEV}/eeg_id={i}")]
     print(f"reading descriptors from the deviation field for {len(ids):,} report recordings ...", flush=True)
     recs, stages = [], []

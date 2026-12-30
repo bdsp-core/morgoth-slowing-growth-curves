@@ -4,8 +4,8 @@ SCORE-AI, the Morgoth gate, and the individual human experts (experts-under-the-
 
 Requires Phase 1 (scripts/sandor100_stage_extract.py) to have written segment_master/eeg_id=SB_NNN.
 Our models (trained ONLY on report-train, applied UNCHANGED):
-  generalized = segment-pooling amount head (scripts/54, top-5 pool)   [marquee 0.946 on OccasionNoise]
-  focal       = recording-aggregation localization head (scripts/55)   [marquee 0.923 on OccasionNoise]
+  generalized = segment-pooling amount head (scripts/54, top-K pool)
+  focal       = recording-aggregation localization head (scripts/55)
 Ground truth = expert majority; SCORE-AI = S_pred, Morgoth gate = M_pred, experts = expert_* (all pre-joined
 in Sandor_100/Morgoth_results/{Focal,Gen}SlowingOutput_Morgoth_ScoreAI_experts.xlsx).
 
@@ -30,7 +30,7 @@ m55 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m5
 importlib.util.spec_from_file_location("m55", "scripts/55_recording_model.py").loader.exec_module(m55)
 m66 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m66", "scripts/66_focal_combined.py"))
 importlib.util.spec_from_file_location("m66", "scripts/66_focal_combined.py").loader.exec_module(m66)
-m46 = m54.m49.m46
+shared = m54.shared
 m53.SEG_CAP = 10**9                                              # use ALL segments when scoring the 100 EDFs
 
 # SANDOR_DIR must be settable: this defaulted to one developer's Box CloudStorage mount, so the SAI-100
@@ -64,7 +64,7 @@ def _resolve_sandor_dir():
 
 
 # The published, de-identified panel (scripts/export_sai100_panel.py). When present this is the source, so
-# Figure 3 rebuilds from git + S3 like every other display item; the Box/DUA workbook is only the fallback
+# Figure 2 rebuilds from git + S3 like every other display item; the Box/DUA workbook is only the fallback
 # for regenerating the export itself. See REPRODUCE.md.
 PANEL = Path("data/derived/sai100_panel.parquet")
 
@@ -178,7 +178,7 @@ def eval_axis(scores, axis, mr_file, ax):
     # 100/100. The inconsistency is in the derived FocalSlowingOutput workbook only. The recomputation below
     # agrees with the true nonepifoc majority on 100/100 (26 positives), so results are unaffected.
     y = (wide.mean(axis=1).values >= 0.5).astype(int)
-    pts = m46.expert_points(wide)
+    pts = shared.expert_points(wide)
     models = [("LENS", m[f"ours_{axis}"].values, C_OURS), ("Morgoth", m["M_pred"].values, C_MORG),
               ("SCORE-AI", m["S_pred"].values, C_SAI)]
     ax.plot([0, 1], [0, 1], "--", color="#ccc", lw=1); res = []

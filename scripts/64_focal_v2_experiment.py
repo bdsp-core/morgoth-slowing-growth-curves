@@ -8,7 +8,7 @@ focal at the experts' operating point. This experiment tries:
     reference/scale/age-invariant, so they should transfer to an external site.
   - a FOCAL-SPECIFIC target (positive = focal; negatives = clean-normal + generalized-only) so the head
     cannot lean on overall slowing amount.
-Trained on report labels; tested in-domain (OccasionNoise) and external (Sandor_100), vs the current head.
+Trained on report labels; tested on the external Sandor_100 / SAI-100 panel, vs the current head.
 
 Run: PYTHONPATH=src MPLBACKEND=Agg KMP_DUPLICATE_LIB_OK=TRUE python3 scripts/64_focal_v2_experiment.py
 """
@@ -21,7 +21,7 @@ from sklearn.metrics import roc_auc_score
 
 m55 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m55", "scripts/55_recording_model.py"))
 importlib.util.spec_from_file_location("m55", "scripts/55_recording_model.py").loader.exec_module(m55)
-m54 = m55.m54; m46 = m54.m49.m46
+m54 = m55.m54; shared = m54.shared
 SM = "data/derived/segment_master"
 # SANDOR_DIR must be settable: this defaulted to one developer's Box CloudStorage mount, so the SAI-100
 # external validation could not be reproduced anywhere else. The default is the historical path purely
@@ -53,8 +53,8 @@ def _resolve_sandor_dir():
         "or run scripts/reproduce_story.sh, which skips this step cleanly when SANDOR_DIR is unset.")
 
 
-SB_DIR = Path(os.environ.get("SANDOR_DIR") or
-              _resolve_sandor_dir()); MR = SB_DIR / "Morgoth_results"
+# SB_DIR / MR are resolved inside main() only, so importing this module (scripts/66, and through it the
+# SAI-100 producers) does not require the DUA-governed workbook.
 BANDS = ["log_delta", "log_theta", "log_TAR"]
 PAIRS = [("Fp1-F7", "Fp2-F8"), ("F7-T3", "F8-T4"), ("T3-T5", "T4-T6"), ("T5-O1", "T6-O2"),
          ("Fp1-F3", "Fp2-F4"), ("F3-C3", "F4-C4"), ("C3-P3", "C4-P4"), ("P3-O1", "P4-O2")]
@@ -134,7 +134,7 @@ def fcols(R):
 
 
 def panel_eval(name, R, y, wide, morg=None, sai=None):
-    pts = m46.expert_points(wide)
+    pts = shared.expert_points(wide)
     for lab, s in [("ours-v2 (finer)", R["score"].values)] + ([("Morgoth", morg)] if morg is not None else []) + ([("SCORE-AI", sai)] if sai is not None else []):
         ok = np.isfinite(s) & np.isfinite(y)
         cur = m54.panel_curve(None, y[ok], np.asarray(s)[ok], pts, "#000", "x")
@@ -148,7 +148,7 @@ def main():
     foc = d.slowing_focal.fillna(False); gen = d.slowing_gen_pathologic.fillna(False); cn = d.clean_normal.fillna(False)
     # FOCAL-SPECIFIC target: positive=focal; negatives=clean-normal + generalized-only (NOT focal); drop the rest
     keep = foc | cn | (gen & ~foc)
-    d = d[keep & (~d.eeg_id.astype(str).str.startswith(("MOE_", "ON_")))].copy()
+    d = d[keep & (~d.eeg_id.astype(str).str.startswith("MOE_"))].copy()
     d["y"] = foc[d.index].astype(int).values
     _c = _cache()
     # same canonical rule as scripts/66: when the cache is installed it defines the eligible set
@@ -163,22 +163,8 @@ def main():
     Rtr = Rtr.join(tr.set_index("eeg_id").y); med = Rtr[C].median()
     head = m54.Head().fit(Rtr[C].fillna(med).values, Rtr.y.values)
 
-    # OccasionNoise (in-domain)
-    V = pd.read_parquet("data/derived/occasion_expert_votes.parquet")
-    occ = pd.read_parquet("data/derived/occasion_features.parquet")
-    oage = occ[(occ.stage == "W") & (occ.region == "whole_head")].drop_duplicates("fid").set_index("fid").age
-    wide = V.dropna(subset=["r1.FN"]).pivot_table(index="fid", columns="rater", values="r1.FN")
-    wide.index = [f"ON_{int(i)}" for i in wide.index]
-    on_ids = [(e, float(oage.get(int(e.split('_')[1]), np.nan))) for e in wide.index if os.path.exists(f"{SM}/eeg_id={e}")]
-    Ron = build(on_ids); keep = wide.index.intersection(Ron.index)
-    Ron = Ron.loc[keep]; Ron["score"] = head.score(Ron[C].fillna(med).values)
-    yon = (wide.loc[keep].mean(axis=1) >= 0.5).astype(int).values
-    MP = pd.read_parquet("data/derived/occasion_morgoth_preds.parquet"); mm = MP[MP.axis == "FN"].set_index("fid").M_pred
-    mm.index = [f"ON_{int(i)}" for i in mm.index]
-    print("\nFOCAL — OccasionNoise (in-domain):")
-    panel_eval("OccasionN", Ron, yon, wide.loc[keep], morg=mm.reindex(keep).values)
-
     # Sandor (external)
+    SB_DIR = Path(_resolve_sandor_dir()); MR = SB_DIR / "Morgoth_results"
     demo = pd.read_excel(SB_DIR / "validation_study_excel_export.xlsx", sheet_name="Demographics")
     sage = {str(r[demo.columns[0]]).strip(): float(r["age_years"]) for _, r in demo.iterrows()}
     sbn = lambda nm: int(nm.split("=")[1].split("_")[1])
@@ -191,7 +177,6 @@ def main():
     wsb = Rsb.set_index("key")[[c for c in ff.columns if c.startswith("expert_")]].apply(pd.to_numeric, errors="coerce")
     print("\nFOCAL — Sandor_100 (external):")
     panel_eval("Sandor", Rsb, ysb, wsb, morg=Rsb.M_pred.values, sai=Rsb.S_pred.values)
-    print("\n(baseline for reference — current 6-region head: OccasionNoise 0.923/47% under; Sandor 0.736/0% under)")
 
 
 if __name__ == "__main__":

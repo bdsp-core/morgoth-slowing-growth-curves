@@ -1,7 +1,7 @@
 """Focal v4 — COMBINE region-deviation features (in-domain strong) + finer per-channel raw contrasts
 (external robust), de-confounded focal-specific target, trained on the full report cohort. Last hand-crafted
-lever before morphology-at-scale. Tests region-only vs finer-only vs combined, in-domain (OccasionNoise) and
-external (Sandor). Reuses scripts/53 (seg_feats), 55 (aggregate), 64 (finer feats + cohort).
+lever before morphology-at-scale. main() compares region-only vs finer-only vs combined on the external SAI-100
+panel (needs SANDOR_DIR). Reuses scripts/53 (seg_feats), 55 (aggregate), 64 (finer feats + cohort).
 
 Run: PYTHONPATH=src MPLBACKEND=Agg KMP_DUPLICATE_LIB_OK=TRUE python3 scripts/66_focal_combined.py
 """
@@ -14,7 +14,7 @@ from sklearn.metrics import roc_auc_score
 
 m55 = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m55", "scripts/55_recording_model.py"))
 importlib.util.spec_from_file_location("m55", "scripts/55_recording_model.py").loader.exec_module(m55)
-m54 = m55.m54; m46 = m54.m49.m46
+m54 = m55.m54; shared = m54.shared
 m53b = importlib.util.module_from_spec(importlib.util.spec_from_file_location("m53b", "scripts/53_single_model_features.py"))
 importlib.util.spec_from_file_location("m53b", "scripts/53_single_model_features.py").loader.exec_module(m53b)
 m53b.SEG_CAP = 10**9
@@ -52,8 +52,9 @@ def _resolve_sandor_dir():
         "or run scripts/reproduce_story.sh, which skips this step cleanly when SANDOR_DIR is unset.")
 
 
-SB_DIR = Path(os.environ.get("SANDOR_DIR") or
-              _resolve_sandor_dir()); MR = SB_DIR / "Morgoth_results"
+# Resolved inside main() only. At import it made every importer (sandor100_external_validation, the Figure 2
+# producer) exit on any machine without the DUA-governed workbook, although that script reads only the
+# published de-identified panel table.
 FOC_R = [f"{c}_{s}" for c in m55.FOC0 for s in ("mean", "p90", "max", "prev")] + ["age"]
 
 
@@ -96,14 +97,14 @@ def combined(ids_ages):
 
 
 def under(y, s, wide):
-    pts = m46.expert_points(wide)
+    pts = shared.expert_points(wide)
     ok = np.isfinite(s) & np.isfinite(y)
     cur = m54.panel_curve(None, y[ok], np.asarray(s)[ok], pts, "#000", "x")
     return cur["auc"], cur["ur"]
 
 
 # ---- PRODUCTION focal head: de-confounded (focal vs clean-normal + generalized-only) target on the
-#      COMBINED region-deviation + finer-per-channel features. Imported by scripts/55 + sandor100_*.  ----
+#      COMBINED region-deviation + finer-per-channel features. Imported by sandor100_*.  ----
 _CACHE = {}
 def train_production_focal(sample=3000):
     if "head" in _CACHE:
@@ -111,7 +112,7 @@ def train_production_focal(sample=3000):
     lab = pd.read_parquet("data/derived/recording_labels_sap.parquet").drop_duplicates("eeg_id")
     d = lab[(lab.clean_pair == True) & lab.age.notna()].copy()                                    # noqa: E712
     foc = d.slowing_focal.fillna(False); gen = d.slowing_gen_pathologic.fillna(False); cn = d.clean_normal.fillna(False)
-    d = d[(foc | cn | (gen & ~foc)) & (~d.eeg_id.astype(str).str.startswith(("MOE_", "ON_")))].copy()
+    d = d[(foc | cn | (gen & ~foc)) & (~d.eeg_id.astype(str).str.startswith("MOE_"))].copy()
     d["y"] = foc[d.index].astype(int).values
     d = d[[_available(i) for i in d.eeg_id]]
     tr = pd.concat([d[d.y == 1].sample(min(sample, int((d.y == 1).sum())), random_state=0),
@@ -131,10 +132,11 @@ def focal_score(ids_ages):
 
 
 def main():
+    SB_DIR = Path(_resolve_sandor_dir()); MR = SB_DIR / "Morgoth_results"
     lab = pd.read_parquet("data/derived/recording_labels_sap.parquet").drop_duplicates("eeg_id")
     d = lab[(lab.clean_pair == True) & lab.age.notna()].copy()                                   # noqa: E712
     foc = d.slowing_focal.fillna(False); gen = d.slowing_gen_pathologic.fillna(False); cn = d.clean_normal.fillna(False)
-    d = d[(foc | cn | (gen & ~foc)) & (~d.eeg_id.astype(str).str.startswith(("MOE_", "ON_")))].copy()
+    d = d[(foc | cn | (gen & ~foc)) & (~d.eeg_id.astype(str).str.startswith("MOE_"))].copy()
     d["y"] = foc[d.index].astype(int).values
     d = d[[_available(i) for i in d.eeg_id]]
     tr = pd.concat([d[d.y == 1].sample(min(3000, int((d.y == 1).sum())), random_state=0),
@@ -143,14 +145,6 @@ def main():
     Rtr = combined(list(zip(tr.eeg_id, tr.age))).join(tr.set_index("eeg_id").y).dropna(subset=["y"])
     REG = [c for c in FOC_R if c in Rtr.columns]; FIN = [c for c in Rtr.columns if c not in REG + ["y"]]
     ALL = REG + FIN
-
-    # OccasionNoise
-    V = pd.read_parquet("data/derived/occasion_expert_votes.parquet"); occ = pd.read_parquet("data/derived/occasion_features.parquet")
-    oage = occ[(occ.stage == "W") & (occ.region == "whole_head")].drop_duplicates("fid").set_index("fid").age
-    wide = V.dropna(subset=["r1.FN"]).pivot_table(index="fid", columns="rater", values="r1.FN"); wide.index = [f"ON_{int(i)}" for i in wide.index]
-    on = [(e, float(oage.get(int(e.split('_')[1]), np.nan))) for e in wide.index if _available(e)]
-    Ron = combined(on); keep = wide.index.intersection(Ron.index); Ron = Ron.loc[keep]
-    yon = (wide.loc[keep].mean(axis=1) >= 0.5).astype(int).values; won = wide.loc[keep]
 
     # Sandor
     demo = pd.read_excel(SB_DIR / "validation_study_excel_export.xlsx", sheet_name="Demographics")
@@ -162,13 +156,11 @@ def main():
     Rsb = Rsb.merge(ff, on="key"); ysb = Rsb.majority.astype(int).values
     wsb = Rsb.set_index("key")[[c for c in ff.columns if c.startswith("expert_")]].apply(pd.to_numeric, errors="coerce")
 
-    print(f"\n{'feature set':22} | {'OccasionNoise (in-domain)':26} | {'Sandor (external)':20}")
+    print(f"\n{'feature set':22} | {'SAI-100 (external)':20}")
     for name, cs in [("region-deviation", REG), ("finer per-channel", FIN), ("COMBINED", ALL)]:
         med = Rtr[cs].median(); h = m54.Head().fit(Rtr[cs].fillna(med).values, Rtr.y.astype(int).values)
-        ao, uo = under(yon, h.score(Ron[cs].fillna(med).values), won)
         as_, us = under(ysb, h.score(Rsb[cs].fillna(med).values), wsb)
-        print(f"{name:22} | AUROC {ao:.3f}  {uo:2.0f}% under        | AUROC {as_:.3f}  {us:2.0f}% under")
-    print("\n(reference: current 6-region head OccasionNoise 0.923/47%, Sandor 0.736/0%; SCORE-AI Sandor 0.605/0%, Morgoth 0.609/7%)")
+        print(f"{name:22} | AUROC {as_:.3f}  {us:2.0f}% under")
 
 
 if __name__ == "__main__":
